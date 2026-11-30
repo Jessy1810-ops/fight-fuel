@@ -1,0 +1,666 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fight Fuel</title>
+<meta name="description" content="Ernährung, Muskelaufbau und Kickboxen: Makrorechner, Lebensmittel, Rezepte, Supplements und Studien.">
+<meta name="theme-color" content="#14161b">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Fight Fuel">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+[hidden]{display:none!important}img{max-width:100%}
+/* VOICE everyday, sportlich-sachlich
+   IDEA Trainingslogbuch trifft Nährwerttabelle: Makros farbcodiert (Protein rot, KH gelb, Fett blau)
+   PICTURE 24-h-Tagesverlauf: Mahlzeiten als Proteinbalken + schematische Muskelproteinsynthese, live vom Rechner
+   COLOUR Weiß / Tinte, dunkles Kopfband, Protein-Rot führt, Bernstein und Blau unterstützen
+   TYPE Barlow Condensed + Inter
+   LAYOUT Kopfband mit Rechner links, Tagesgrafik rechts; Phone: Titel, Grafik, Eingaben */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111317);--ink:light-dark(#15171c,#eceef2);--mute:light-dark(#555b66,#a5abb7);--line:light-dark(#e2e4e9,#2b2f37);--panel:light-dark(#f4f5f7,#1a1d23);--p:light-dark(#cf1f3a,#ff5c70);--c:light-dark(#d98e00,#ffbf3d);--f:light-dark(#2160c4,#72a5ff);--g:light-dark(#2b8a4b,#5fcf86);--hb:#14161b;--hi:#f1f2f4}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Barlow Condensed",Inter,sans-serif;line-height:1.05;letter-spacing:-.01em;margin:0}
+h1{font-size:clamp(40px,6vw,60px);font-weight:800}
+h2{font-size:clamp(30px,4vw,42px);font-weight:700;margin-bottom:10px}
+h3{font-size:23px;font-weight:700;margin-bottom:6px}
+p{margin:0 0 12px}
+a{color:inherit}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(26px,4vw,56px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.hero{background:var(--hb);color:var(--hi);padding-top:calc(env(safe-area-inset-top,0px) + 2.2rem)}
+.hero .lead{color:#b9bdc6;max-width:60ch}
+.hgrid{display:grid;gap:28px;margin-top:22px}
+@media(min-width:900px){.hgrid{grid-template-columns:minmax(0,5fr) minmax(0,7fr)}}
+.calc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 14px;align-content:start}
+.calc label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:#c3c7cf}
+.calc .full{grid-column:1/-1}
+input,select{font:16px Inter,sans-serif;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.hero input,.hero select{background:#1f232a;border-color:#3a3f49;color:#fff}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button,.chip{font:600 14px Inter,sans-serif;padding:9px 13px;min-height:40px;border-radius:20px;border:1px solid #3a3f49;background:transparent;color:inherit;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--hi);color:var(--hb);border-color:var(--hi)}
+.chip{border-color:var(--line)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.fg{border-top:4px solid #555;padding-top:6px}
+.fg b{display:block;font:800 clamp(28px,4vw,40px)/1 "Barlow Condensed",sans-serif;white-space:nowrap}
+.fg span{font-size:13px;color:#b9bdc6}
+.stack{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:6px 0 4px}
+.fig{position:relative;min-height:300px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.note{font-size:13px;color:var(--mute)}
+.hero .note{color:#9aa0ab}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
+nav .wrap{display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px);scrollbar-width:none}
+nav a{white-space:nowrap;text-decoration:none;font:600 15px Inter,sans-serif;padding:9px 13px;border-radius:8px;color:var(--mute)}
+nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
+.view[hidden]{display:none}
+.two{display:grid;gap:28px}
+@media(min-width:860px){.two{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.three{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{border:1px solid var(--line);border-radius:12px;padding:16px;background:var(--bg)}
+.panel{background:var(--panel);border-radius:12px;padding:18px}
+.tag{display:inline-block;font:600 12px Inter,sans-serif;padding:3px 8px;border-radius:10px;background:var(--panel);margin:0 4px 4px 0}
+.nut{width:100%;border-collapse:collapse;font-size:14px;margin:8px 0}
+.nut td{padding:3px 0;border-bottom:1px solid var(--line)}
+.nut td:last-child{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mb{display:flex;height:8px;border-radius:4px;overflow:hidden;margin:6px 0 10px}
+.dp{background:var(--p)}.dc{background:var(--c)}.df{background:var(--f)}
+.k{font-weight:600;font-size:14px;margin:10px 0 2px}
+.card p{font-size:15px}
+.bars .row{display:grid;grid-template-columns:9.5em minmax(0,1fr) 3.4em;gap:10px;align-items:center;font-size:14px;padding:3px 0}
+.bars .tr{height:14px;background:var(--panel);border-radius:4px}
+.bars .bf{height:100%;background:var(--p);border-radius:4px}
+.bars .v{text-align:right;font-variant-numeric:tabular-nums}
+.tools{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}
+.scroll{overflow-x:auto}
+table.t{border-collapse:collapse;width:100%;font-size:15px}
+.t th{text-align:left;font-size:13px;color:var(--mute);font-weight:600;padding:8px 10px;border-bottom:2px solid var(--line)}
+.t td{padding:10px;border-bottom:1px solid var(--line);vertical-align:top}
+.flow{display:grid;gap:10px}
+.st{display:grid;grid-template-columns:52px minmax(0,1fr);gap:12px;align-items:start;padding:12px;border-radius:10px;background:var(--panel)}
+.st svg{width:52px;height:52px}
+.st b{display:block}
+.st p{margin:0;font-size:15px}
+.arr{text-align:center;color:var(--mute);font-size:18px;line-height:1}
+.tl .r{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:14px;padding:12px 0;border-bottom:1px solid var(--line)}
+.tl .r b{font:700 22px/1.1 "Barlow Condensed",sans-serif}
+ol.steps{padding-left:20px;margin:6px 0}
+ol.steps li{margin-bottom:4px;font-size:15px}
+.ev{display:inline-block;min-width:26px;text-align:center;font-weight:700;border-radius:6px;padding:2px 6px;color:#fff}
+.evA{background:var(--g)}.evB{background:var(--c);color:#15171c}.evC{background:#888}
+.study{border-top:1px solid var(--line);padding:14px 0}
+.study .meta{font-size:14px;color:var(--mute)}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.wk div{border-radius:8px;padding:10px 6px;font-size:13px;text-align:center;background:var(--panel)}
+.wk b{display:block;font:700 18px "Barlow Condensed",sans-serif}
+.wk .kr{background:color-mix(in srgb,var(--p) 18%,var(--bg))}
+.wk .kb{background:color-mix(in srgb,var(--f) 18%,var(--bg))}
+.out{font:800 clamp(34px,5vw,48px)/1 "Barlow Condensed",sans-serif}
+footer{border-top:1px solid var(--line)}
+@media(max-width:700px){.wk{grid-template-columns:repeat(4,minmax(0,1fr))}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.bars .row{grid-template-columns:7.5em minmax(0,1fr) 3em}.tl .r{grid-template-columns:1fr;gap:2px}}
+@media(max-width:600px){table.t{font-size:14px}.t td,.t th{padding:6px 4px}.stk thead{display:none}.stk tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stk td{border:0;padding:3px 0}.stk td::before{content:attr(data-l);display:block;font-size:12px;color:var(--mute);font-weight:600}}
+@media(prefers-reduced-motion:no-preference){.fig path.mps{transition:d .4s}}
+.tod{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px;padding:10px 14px;border-radius:10px;background:#1f232a;max-width:760px}
+.tod b{color:#ffbf3d;font-weight:600}
+.tod span{flex:1 1 260px;font-size:15px;color:#dfe2e7}
+.tod button{font:600 14px Inter,sans-serif;padding:8px 12px;min-height:40px;border-radius:8px;border:1px solid #3a3f49;background:transparent;color:#fff;cursor:pointer}
+.sf{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;align-items:start}
+.sf svg{width:96px;height:96px}
+.sf .pow{font:700 15px Inter,sans-serif;color:var(--p);margin-bottom:4px}
+.ff{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}
+.ff div{border-left:4px solid var(--c);padding:4px 0 4px 12px}
+.ff b{display:block;font:800 34px/1.05 "Barlow Condensed",sans-serif;white-space:nowrap}
+.ff p{margin:4px 0 0;font-size:15px}
+details.my{border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:8px}
+details.my summary{cursor:pointer;font-weight:600;list-style-position:outside}
+details.my p{margin:8px 0 0;font-size:15px}
+.verd{display:inline-block;font:700 13px Inter,sans-serif;padding:2px 8px;border-radius:6px;color:#fff;background:var(--p);margin-right:6px}
+.verd.ok{background:var(--g)}.verd.mid{background:var(--c);color:#15171c}
+.tipcols{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.tipcols ul{padding-left:18px;margin:6px 0 0}
+.tipcols li{margin-bottom:8px;font-size:15px}
+</style>
+</head>
+<body>
+<header class="band hero">
+ <div class="wrap">
+  <h1>Fight Fuel</h1>
+  <p class="lead">Ernährung, Muskelaufbau und Kickboxen: was Lebensmittel im Körper bewirken, wie viel du brauchst und was die Studienlage sagt.</p>
+  <div class="tod"><b>Wusstest du?</b><span id="todTxt"></span><button type="button" id="todBtn">Noch ein Fakt</button></div>
+  <div class="hgrid">
+   <form class="calc" id="calc" onsubmit="return false">
+    <label>Körpergewicht (kg)<input id="kg" type="number" inputmode="decimal" min="40" max="160" value="78"></label>
+    <label>Größe (cm)<input id="cm" type="number" inputmode="numeric" min="140" max="220" value="180"></label>
+    <label>Alter<input id="age" type="number" inputmode="numeric" min="14" max="90" value="27"></label>
+    <label>Geschlecht<select id="sex"><option value="m">männlich</option><option value="w">weiblich</option></select></label>
+    <div class="full"><div class="note" style="color:#c3c7cf;margin-bottom:4px">Trainingstag</div><div class="seg" id="day">
+     <button type="button" data-v="0" aria-pressed="false">Ruhetag / leicht</button>
+     <button type="button" data-v="1" aria-pressed="true">1 Einheit (~1 h)</button>
+     <button type="button" data-v="2" aria-pressed="false">Kraft + Kickboxen</button></div></div>
+    <div class="full"><div class="note" style="color:#c3c7cf;margin-bottom:4px">Ziel</div><div class="seg" id="goal">
+     <button type="button" data-v="aufbau" aria-pressed="true">Aufbau</button>
+     <button type="button" data-v="halten" aria-pressed="false">Halten</button>
+     <button type="button" data-v="def" aria-pressed="false">Definieren</button></div></div>
+    <div class="full"><div class="note" style="color:#c3c7cf;margin-bottom:4px">Proteinmahlzeiten pro Tag</div><div class="seg" id="meals">
+     <button type="button" data-v="3" aria-pressed="false">3</button>
+     <button type="button" data-v="4" aria-pressed="true">4</button>
+     <button type="button" data-v="5" aria-pressed="false">5</button></div></div>
+   </form>
+   <div>
+    <div class="figs">
+     <div class="fg" style="border-color:#9aa0ab"><b id="oK">–</b><span>kcal / Tag</span></div>
+     <div class="fg" style="border-color:#ff5c70"><b id="oP">–</b><span>Protein</span></div>
+     <div class="fg" style="border-color:#ffbf3d"><b id="oC">–</b><span>Kohlenhydrate</span></div>
+     <div class="fg" style="border-color:#72a5ff"><b id="oF">–</b><span>Fett</span></div>
+    </div>
+    <div class="stack" id="oBar"></div>
+    <div class="note" id="oTxt"></div>
+    <div class="fig" id="day24" aria-label="Tagesverlauf Proteinmahlzeiten und Muskelproteinsynthese"></div>
+    <p class="note">Balken: Protein pro Mahlzeit. Rote Fläche: <b>schematische</b> Muskelproteinsynthese (Modell zur Veranschaulichung, keine Messdaten). Kalorien: Mifflin-St-Jeor × Aktivitätsfaktor; Protein nach Morton 2018 / Jäger 2017, Kohlenhydrate nach Thomas et al. 2016. Richtwerte, kein Ersatz für individuelle Beratung.</p>
+   </div>
+  </div>
+ </div>
+</header>
+
+<nav><div class="wrap" id="tabs">
+ <a href="#essen">Lebensmittel</a><a href="#tipps">Tipps &amp; Fakten</a><a href="#koerper">Im Körper</a><a href="#training">Muskelaufbau</a><a href="#kickboxen">Kickboxen</a><a href="#rezepte">Rezepte</a><a href="#supplements">Supplements</a><a href="#studien">Studien</a>
+</div></nav>
+
+<main>
+<section class="view band" id="v-essen"><div class="wrap">
+ <h2>Was Lebensmittel mit deinem Körper machen</h2>
+ <div class="two">
+  <div><p>Jedes Lebensmittel liefert Energie (kcal), Makronährstoffe und Mikronährstoffe. Für Muskelaufbau zählt vor allem die <b>Proteinmenge und -qualität</b> (essenzielle Aminosäuren, besonders Leucin), für Kickboxen die <b>Kohlenhydrate</b>, die als Glykogen in Muskel und Leber gespeichert werden. Die Rangliste rechts zeigt, wie viel Protein du pro 100 kcal bekommst: je weiter oben, desto „proteindichter“.</p>
+  <p class="note">Alle Nährwerte: ca. pro 100 g Rohgewicht, Kohlenhydrate ohne Ballaststoffe (wie auf deutschen Etiketten). Einzelne Produkte weichen ab, maßgeblich ist die Packung.</p>
+  <div class="tools"><input id="q" type="search" placeholder="Suchen, z. B. Hafer" aria-label="Lebensmittel suchen" style="flex:1 1 180px"><select id="sort" aria-label="Sortieren"><option value="pd">Protein pro 100 kcal</option><option value="p">Protein pro 100 g</option><option value="c">Kohlenhydrate pro 100 g</option><option value="kcal">kcal pro 100 g</option></select></div>
+  <div class="tools" id="cats"></div></div>
+  <div><h3>Protein pro 100 kcal</h3><div class="bars" id="pdBars"></div></div>
+ </div>
+ <div class="three" id="foods" style="margin-top:22px"></div>
+</div></section>
+
+<section class="view band" id="v-tipps" hidden><div class="wrap">
+ <h2>Superkräfte im Kühlschrank</h2>
+ <p style="max-width:70ch">Acht Lebensmittel, die mehr können, als man denkt: was sie im Körper bewirken, ein überraschender Fakt und ein Tipp für den Alltag.</p>
+ <div class="three" id="superfoods"></div>
+ <h2 style="margin-top:42px">Fun Facts über deinen Körper</h2>
+ <div class="ff" id="facts"></div>
+ <div class="two" style="margin-top:42px">
+  <div><h2>Clevere Kombis</h2><p>Manche Nährstoffe wirken zusammen besser, andere bremsen sich gegenseitig.</p>
+   <div class="scroll"><table class="t stk"><thead><tr><th>Kombi</th><th>Was passiert</th></tr></thead><tbody id="combos"></tbody></table></div></div>
+  <div><h2>Mythos oder Fakt?</h2><p>Erst selbst überlegen, dann aufklappen.</p><div id="myths"></div></div>
+ </div>
+ <h2 style="margin-top:42px">Tipps für den Alltag</h2>
+ <div class="tipcols" id="tipcols"></div>
+</div></section>
+
+<section class="view band" id="v-koerper" hidden><div class="wrap">
+ <h2>Vom Teller in den Muskel</h2>
+ <div class="two">
+  <div><h3 style="color:var(--p)">Protein: Baumaterial und Signal</h3><div class="flow" id="flowP"></div></div>
+  <div><h3 style="color:var(--c)">Kohlenhydrate: Treibstoff für Runden</h3><div class="flow" id="flowC"></div></div>
+ </div>
+ <div class="two" style="margin-top:34px">
+  <div><h3>Wo dein Körper Energie speichert</h3><p>Glykogen ist die schnell verfügbare Kohlenhydrat-Reserve. Fett ist der große, aber langsame Speicher. Bei intensiven Schlagserien und Sprints greift der Muskel vor allem auf Glykogen und Phosphokreatin zurück.</p>
+   <div class="bars" id="store"></div>
+   <p class="note">Typische Größenordnungen bei Erwachsenen, stark abhängig von Körpergröße, Trainingszustand und Ernährung (Lehrbuchwerte, ca.).</p></div>
+  <div><h3>Die vier Energieträger</h3><div class="scroll"><table class="t stk"><thead><tr><th>Nährstoff</th><th>kcal/g</th><th>Hauptaufgabe</th></tr></thead><tbody>
+   <tr><td data-l="Nährstoff"><b style="color:var(--p)">Protein</b></td><td data-l="kcal/g">4</td><td data-l="Hauptaufgabe">Muskel-, Enzym- und Hormonaufbau, Immunsystem; liefert die essenziellen Aminosäuren, die der Körper nicht selbst herstellt.</td></tr>
+   <tr><td data-l="Nährstoff"><b style="color:var(--c)">Kohlenhydrate</b></td><td data-l="kcal/g">4</td><td data-l="Hauptaufgabe">Schnellste Energiequelle für intensive Belastung, Glykogenspeicher, Gehirn.</td></tr>
+   <tr><td data-l="Nährstoff"><b style="color:var(--f)">Fett</b></td><td data-l="kcal/g">9</td><td data-l="Hauptaufgabe">Energie bei niedriger Intensität, Zellmembranen, fettlösliche Vitamine (A, D, E, K), Hormonbildung.</td></tr>
+   <tr><td data-l="Nährstoff"><b>Alkohol</b></td><td data-l="kcal/g">7</td><td data-l="Hauptaufgabe">Kein Nährstoff im eigentlichen Sinn; beeinträchtigt Schlaf, Regeneration und Proteinsynthese.</td></tr>
+  </tbody></table></div></div>
+ </div>
+ <h3 style="margin-top:34px">Mikronährstoffe, die für Kampfsportler zählen</h3>
+ <div class="scroll"><table class="t stk"><thead><tr><th>Nährstoff</th><th>Was er im Körper macht</th><th>Gute Quellen</th></tr></thead><tbody id="micro"></tbody></table></div>
+</div></section>
+
+<section class="view band" id="v-training" hidden><div class="wrap">
+ <h2>So entsteht Muskel</h2>
+ <div class="two">
+  <div><p>Muskeln werden ständig auf- und abgebaut. Wachstum passiert, wenn die <b>Muskelproteinsynthese (MPS)</b> über Wochen den Abbau übersteigt. Krafttraining ist das Signal, Protein liefert die Bausteine, und Schlaf, Energie und Zeit lassen beides wirken.</p>
+  <div class="fig" id="balance" style="min-height:260px"></div>
+  <p class="note">Schematisch: Nettoproteinbilanz über 24 h. Nach einer Mahlzeit überwiegt die Synthese, nüchtern der Abbau. Training verstärkt die Antwort auf Protein für viele Stunden.</p></div>
+  <div class="flow" id="principles"></div>
+ </div>
+ <h3 style="margin-top:34px">Beispielwoche: Kraft + Kickboxen</h3>
+ <p>Ein Beispiel, wie sich drei Kraft- und drei Kickboxeinheiten verteilen lassen. Harte Beineinheiten möglichst nicht direkt vor Sparring legen; zwischen Kraft und Ausdauer am selben Tag einige Stunden Abstand.</p>
+ <div class="wk" id="week"></div>
+ <p class="note" style="margin-top:8px">Beispiel, kein individueller Plan. Rot: Kraft, Blau: Kickboxen.</p>
+</div></section>
+
+<section class="view band" id="v-kickboxen" hidden><div class="wrap">
+ <h2>Was eine Kickbox-Runde vom Körper verlangt</h2>
+ <div class="two">
+  <div><p>Kickboxen ist intermittierend: kurze, explosive Aktionen wechseln mit Bewegung, Deckung und kurzen Pausen. Typisch sind im Amateurbereich 3 Runden à 2–3 Minuten mit 1 Minute Pause. Alle drei Energiesysteme arbeiten gleichzeitig, mit wechselnden Anteilen.</p>
+  <div class="fig" id="round" style="min-height:270px"></div>
+  <p class="note">Schematisches Intensitätsprofil einer Runde, keine Messdaten.</p></div>
+  <div class="flow" id="systems"></div>
+ </div>
+ <h3 style="margin-top:34px">Essen rund ums Training</h3>
+ <div class="tl" id="fuel"></div>
+ <p class="note">Werte nach Thomas, Erdman &amp; Burke 2016 (ACSM-Positionspapier) und Kerksick et al. 2017 (ISSN). g/kg = Gramm pro kg Körpergewicht; mit deinem Gewicht oben berechnet.</p>
+ <div class="two" style="margin-top:34px">
+  <div class="panel"><h3>Schweißverlust-Rechner</h3><p style="font-size:15px">Wiege dich vor und nach dem Training (ohne nasse Kleidung). Jedes Kilo weniger ist ungefähr ein Liter verlorene Flüssigkeit.</p>
+   <div class="calc" style="grid-template-columns:repeat(3,minmax(0,1fr))">
+    <label style="color:var(--mute)">Vorher (kg)<input id="hb" type="number" step="0.1" inputmode="decimal" value="78.0"></label>
+    <label style="color:var(--mute)">Nachher (kg)<input id="ha" type="number" step="0.1" inputmode="decimal" value="76.9"></label>
+    <label style="color:var(--mute)">Getrunken (l)<input id="hd" type="number" step="0.1" inputmode="decimal" value="0.5"></label>
+   </div>
+   <div class="out" id="hOut" style="margin-top:14px">–</div><p id="hTxt" style="font-size:15px"></p>
+   <p class="note">Ziel laut ACSM (Sawka 2007): Gewichtsverlust durch Schwitzen unter ca. 2 % halten; danach etwa 1,25–1,5 l pro verlorenem kg trinken, mit etwas Salz (Thomas 2016).</p></div>
+  <div><h3>Gewicht machen ohne Leistungsverlust</h3>
+   <p>Starkes „Abkochen“ (schnelles Entwässern) vor dem Wiegen senkt Kraft, Ausdauer und Konzentration und belastet Nieren und Kreislauf. Die Übersichtsarbeit von Reale, Slater &amp; Burke (2017) empfiehlt, das Zielgewicht überwiegend langsam über Fettabbau zu erreichen und akuten Gewichtsverlust klein zu halten.</p>
+   <ul style="padding-left:20px;font-size:15px">
+    <li>Langsam abnehmen: moderates Defizit, hohe Proteinzufuhr, Krafttraining beibehalten (Helms 2014).</li>
+    <li>Kreatin kann 1–2 kg Wasser binden: vor einem Wiegetermin einplanen.</li>
+    <li>Nach dem Wiegen: Flüssigkeit, Salz und leicht verdauliche Kohlenhydrate auffüllen.</li>
+    <li>Bei Gewichtsklassen-Kampf: mit Trainer oder Sporternährungsfachkraft planen.</li>
+   </ul></div>
+ </div>
+</div></section>
+
+<section class="view band" id="v-rezepte" hidden><div class="wrap">
+ <h2>Rezepte mit berechneten Nährwerten</h2>
+ <p>Die Nährwerte werden aus den Zutaten berechnet (Tabelle unter „Lebensmittel“, ca.-Werte). Mengen sind für eine Portion.</p>
+ <div class="tools" id="rcats"></div>
+ <div class="three" id="recipes"></div>
+</div></section>
+
+<section class="view band" id="v-supplements" hidden><div class="wrap">
+ <h2>Supplements: was wirklich belegt ist</h2>
+ <div class="two"><p>Die Basis ist immer Essen, Schlaf und Training. Nahrungsergänzung kann einzelne Lücken schließen oder Leistung leicht verbessern. Die Bewertung folgt dem Klassifizierungssystem des Australian Institute of Sport (AIS): <span class="ev evA">A</span> gute Evidenz, <span class="ev evB">B</span> erste Hinweise, <span class="ev evC">C</span> kaum Nutzen belegt.</p>
+ <p>Wichtig für Wettkampfsportler: Supplements können mit verbotenen Substanzen verunreinigt sein (IOC-Konsens, Maughan 2018). Wer bei Wettkämpfen getestet wird, greift zu Produkten aus der <b>Kölner Liste</b>, die auf Dopingsubstanzen geprüft sind.</p></div>
+ <div class="scroll"><table class="t stk"><thead><tr><th>Mittel</th><th>AIS</th><th>Wirkung im Körper</th><th>Dosis</th><th>Beachten</th></tr></thead><tbody id="supp"></tbody></table></div>
+</div></section>
+
+<section class="view band" id="v-studien" hidden><div class="wrap">
+ <h2>Studien, auf denen das basiert</h2>
+ <p>Jede Aussage dieser App stützt sich auf diese Arbeiten. Der Link öffnet die Suche bei PubMed, dort findest du Abstract und Volltext.</p>
+ <div class="tools" id="scats"></div>
+ <div id="studies"></div>
+</div></section>
+</main>
+
+<footer class="band"><div class="wrap note">Informationen zu Bildungszwecken, ersetzt keine ärztliche oder ernährungsfachliche Beratung. Nährwerte sind gerundete Durchschnittswerte.</div></footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(x,d=0)=>x.toLocaleString('de-DE',{maximumFractionDigits:d,minimumFractionDigits:d});
+
+/* ---------- Lebensmittel ---------- */
+const F=[
+{id:'haehnchen',n:'Hähnchenbrust',cat:'Protein',kcal:110,p:23,c:0,f:1.5,fib:0,
+ body:'Liefert alle essenziellen Aminosäuren in gut verdaulicher Form. Nach dem Essen steigen die Aminosäuren im Blut, Leucin aktiviert den mTORC1-Signalweg, der die Muskelproteinsynthese anschaltet.',
+ why:'Sehr viel Protein bei wenig Fett und Kalorien; dazu Niacin (B3) und Vitamin B6 für den Energie- und Aminosäurestoffwechsel.',when:'Hauptmahlzeiten, nach dem Training.'},
+{id:'rind',n:'Rinderhack 5 %',cat:'Protein',kcal:130,p:21,c:0,f:5,fib:0,
+ body:'Häm-Eisen wird deutlich besser aufgenommen als Eisen aus Pflanzen und ist Teil des Hämoglobins, das Sauerstoff zu den Muskeln bringt. Zink unterstützt Immunsystem und Wundheilung.',
+ why:'Protein plus Eisen, Zink, Vitamin B12 und natürliches Kreatin (Fleisch und Fisch enthalten grob 3–5 g pro kg).',when:'Hauptmahlzeiten.'},
+{id:'lachs',n:'Lachs',cat:'Protein',kcal:200,p:20,c:0,f:13,fib:0,
+ body:'Die Omega-3-Fettsäuren EPA und DHA werden in Zellmembranen eingebaut und sind Ausgangsstoff für entzündungsauflösende Botenstoffe. Lachs liefert außerdem Vitamin D.',
+ why:'Hochwertiges Protein plus Fette, die in der normalen Ernährung oft zu kurz kommen.',when:'1–2× pro Woche fetter Seefisch (Empfehlung der DGE).'},
+{id:'thun',n:'Thunfisch (Dose, naturell)',cat:'Protein',kcal:110,p:25,c:0,f:1,fib:0,
+ body:'Sehr schnell verfügbares tierisches Protein mit kaum Fett; liefert Selen, das Teil antioxidativer Enzyme ist.',
+ why:'Eine der proteindichtesten Quellen überhaupt, praktisch für die Diät.',when:'Snacks, Salate. Wegen Quecksilber nicht täglich große Mengen.'},
+{id:'eier',n:'Eier',cat:'Protein',kcal:145,p:13,c:1,f:10,fib:0,
+ body:'Eiprotein ist ein Referenzprotein mit vollständigem Aminosäureprofil. Im Eigelb stecken Cholin (für Nerven und Muskelsteuerung), Vitamin D und B12.',
+ why:'In einer Studie (van Vliet 2017) regten ganze Eier die Muskelproteinsynthese nach dem Training stärker an als die gleiche Proteinmenge aus Eiklar.',when:'Frühstück, nach dem Training.'},
+{id:'quark',n:'Magerquark',cat:'Protein',kcal:68,p:12,c:4,f:0.2,fib:0,
+ body:'Besteht überwiegend aus Kasein. Kasein gerinnt im Magen und gibt Aminosäuren über mehrere Stunden langsam ab.',
+ why:'Viel Protein für wenig kcal, dazu Calcium. Gut für die lange Nacht ohne Essen.',when:'Abends vor dem Schlafen (Res 2012, Snijders 2015).'},
+{id:'skyr',n:'Skyr',cat:'Protein',kcal:63,p:11,c:4,f:0.2,fib:0,
+ body:'Wie Quark kaseinreich und dadurch langsam verdaulich; enthält Milchsäurebakterien.',
+ why:'Proteinreicher Joghurt-Ersatz, cremig, vielseitig.',when:'Frühstück, Snack, abends.'},
+{id:'huette',n:'Hüttenkäse',cat:'Protein',kcal:98,p:12,c:3,f:4.3,fib:0,
+ body:'Kaseinreich, langsam verdaulich, liefert Calcium und Phosphor für Knochen.',
+ why:'Herzhafte Proteinquelle für Brot und Bowls.',when:'Snacks, abends.'},
+{id:'whey',n:'Whey-Protein (Pulver)',cat:'Protein',kcal:380,p:78,c:7,f:6,fib:0,
+ body:'Molkenprotein wird schnell verdaut, die Aminosäuren im Blut steigen rasch an. Es ist besonders leucinreich und damit ein starkes Signal für die Muskelproteinsynthese.',
+ why:'Praktisch, wenn Essen nicht möglich ist. Kein Muss, wenn die Ernährung reicht. Nährwerte je nach Produkt.',when:'Nach dem Training oder als Snack.'},
+{id:'tofu',n:'Tofu natur',cat:'Protein',kcal:130,p:14,c:2,f:7.5,fib:0,
+ body:'Soja enthält alle essenziellen Aminosäuren. Pflanzliches Protein hat oft etwas weniger Leucin; eine etwas größere Portion gleicht das aus.',
+ why:'Pflanzliche Proteinquelle mit Calcium (bei Calciumsulfat als Gerinnungsmittel) und Eisen.',when:'Hauptmahlzeiten.'},
+{id:'linsen',n:'Rote Linsen (trocken)',cat:'Protein',kcal:340,p:25,c:50,f:1.5,fib:11,
+ body:'Liefern Protein und langsam verfügbare Kohlenhydrate zugleich. Ballaststoffe füttern die Darmbakterien und dämpfen den Blutzuckeranstieg. Pflanzliches Eisen wird mit Vitamin C (Paprika, Zitrone) besser aufgenommen.',
+ why:'Reich an Lysin; kombiniert mit Getreide ergibt sich ein vollständiges Aminosäureprofil. Dazu Folat und Magnesium.',when:'Hauptmahlzeiten, nicht direkt vor dem Training (Ballaststoffe).'},
+{id:'kicher',n:'Kichererbsen (Dose)',cat:'Protein',kcal:124,p:7,c:16,f:2.5,fib:5,
+ body:'Mischung aus Protein, Stärke und Ballaststoffen, die lange satt macht und den Blutzucker gleichmäßig hält.',
+ why:'Pflanzliches Protein, Folat, Eisen, Magnesium.',when:'Hauptmahlzeiten, Hummus als Snack.'},
+{id:'hafer',n:'Haferflocken',cat:'Kohlenhydrate',kcal:370,p:13.5,c:58.7,f:7,fib:10,
+ body:'Die Stärke wird schrittweise zu Glukose abgebaut und füllt die Glykogenspeicher. Das lösliche Beta-Glucan bildet im Darm ein Gel, das den Zuckeranstieg verlangsamt und Gallensäuren bindet.',
+ why:'Für Beta-Glucan aus Hafer ist in der EU die Aussage zugelassen, dass 3 g pro Tag den Cholesterinspiegel senken. Dazu Magnesium, Zink und vergleichsweise viel Protein für ein Getreide.',when:'Frühstück, 2–4 h vor dem Training.'},
+{id:'reis',n:'Reis, weiß (roh)',cat:'Kohlenhydrate',kcal:350,p:7,c:78,f:0.6,fib:1.4,
+ body:'Fast reine Stärke, die schnell zu Glukose wird. Wenig Ballaststoffe und Fett bedeuten: leicht verdaulich, kaum Magendruck.',
+ why:'Ideal, um vor harten Einheiten oder nach doppeltem Training Glykogen aufzufüllen.',when:'Vor und nach dem Training.'},
+{id:'vkpasta',n:'Vollkornnudeln (roh)',cat:'Kohlenhydrate',kcal:350,p:13,c:64,f:2.5,fib:8,
+ body:'Komplexe Kohlenhydrate mit Ballaststoffen, die langsamer ins Blut gehen als bei hellen Nudeln.',
+ why:'Mehr Ballaststoffe, Magnesium und B-Vitamine als Weißmehlnudeln.',when:'Hauptmahlzeiten, Abend vor hartem Training.'},
+{id:'kartoffel',n:'Kartoffeln',cat:'Kohlenhydrate',kcal:73,p:2,c:15,f:0.1,fib:2,
+ body:'Stärke für Glykogen, viel Kalium, das für Nervenimpulse und Muskelkontraktion gebraucht wird und mit dem Schweiß verloren geht.',
+ why:'Gekochte Kartoffeln erreichten im Sättigungsindex von Holt (1995) den höchsten Wert aller getesteten Lebensmittel; gut in der Diät.',when:'Hauptmahlzeiten.'},
+{id:'suesskart',n:'Süßkartoffel',cat:'Kohlenhydrate',kcal:82,p:1.6,c:17,f:0.1,fib:3,
+ body:'Beta-Carotin wird im Körper zu Vitamin A umgewandelt (Sehen, Immunsystem, Haut). Mit etwas Fett essen, damit es aufgenommen wird.',
+ why:'Kohlenhydrate plus Vitamin A, Kalium und Ballaststoffe.',when:'Hauptmahlzeiten.'},
+{id:'banane',n:'Banane',cat:'Kohlenhydrate',kcal:91,p:1.2,c:20,f:0.2,fib:1.8,
+ body:'Glukose, Fruktose und Stärke gehen schnell ins Blut und sind sofort als Energie nutzbar. Liefert Kalium.',
+ why:'In einer Studie mit Radfahrern (Nieman 2012) hielten Bananen die Leistung ebenso gut aufrecht wie ein Sportgetränk.',when:'30–60 min vor dem Training, in Pausen.'},
+{id:'beeren',n:'Heidelbeeren',cat:'Obst & Gemüse',kcal:57,p:0.7,c:12,f:0.3,fib:2.4,
+ body:'Anthocyane (die blauen Farbstoffe) wirken als Polyphenole antioxidativ. Ob das die Regeneration messbar verbessert, ist noch nicht klar belegt.',
+ why:'Wenig kcal, Vitamin C, Ballaststoffe, gut zu Quark und Hafer.',when:'Frühstück, Snacks.'},
+{id:'kiwi',n:'Kiwi (grün)',cat:'Obst & Gemüse',kcal:61,p:1.1,c:10.5,f:0.5,fib:3,
+ body:'Sehr viel Vitamin C, das für die Kollagenbildung in Sehnen, Bändern und Haut, für Immunzellen und für die Aufnahme von Pflanzeneisen gebraucht wird. Das Enzym Actinidin spaltet Eiweiß.',
+ why:'Eine Kiwi (ca. 75 g) liefert rund 70 mg Vitamin C, also einen Großteil des Tagesbedarfs. Dazu Ballaststoffe, Kalium und Vitamin K.',when:'Frühstück, Snack, abends (siehe Tipps & Fakten).'},
+{id:'kirsch',n:'Sauerkirschen',cat:'Obst & Gemüse',kcal:52,p:1,c:11,f:0.3,fib:1.6,
+ body:'Reich an Polyphenolen. Sauerkirschsaft verringerte bei Marathonläufern Entzündungsmarker und beschleunigte die Kraftrückkehr (Howatson 2010).',
+ why:'Mögliche Hilfe in harten Trainingsphasen mit vielen Einheiten.',when:'In intensiven Phasen.'},
+{id:'rotebete',n:'Rote Bete',cat:'Obst & Gemüse',kcal:41,p:1.6,c:7,f:0.2,fib:2.8,
+ body:'Nitrat wird über Mundbakterien zu Nitrit und im Körper zu Stickstoffmonoxid (NO). NO erweitert Blutgefäße und kann den Sauerstoffverbrauch bei gleicher Leistung senken (Jones 2014).',
+ why:'Natürlicher Nitrat-Lieferant; als konzentrierter Saft gut untersucht.',when:'2–3 h vor dem Training (als Saft-Shot).'},
+{id:'spinat',n:'Spinat',cat:'Obst & Gemüse',kcal:23,p:2.9,c:1.4,f:0.4,fib:2.2,
+ body:'Liefert Nitrat, Magnesium, Folat und Vitamin K. Das Eisen ist pflanzlich und wird wegen Oxalsäure schlechter aufgenommen, als oft behauptet.',
+ why:'Sehr nährstoffdicht bei fast null kcal.',when:'Täglich als Beilage.'},
+{id:'brokkoli',n:'Brokkoli',cat:'Obst & Gemüse',kcal:34,p:2.8,c:4,f:0.4,fib:2.6,
+ body:'Enthält Glucoraphanin, aus dem beim Kauen Sulforaphan entsteht; das aktiviert körpereigene Schutzenzyme. Dazu viel Vitamin C für Kollagenbildung in Sehnen und Haut.',
+ why:'Vitamin C, Vitamin K, Folat, Ballaststoffe.',when:'Hauptmahlzeiten.'},
+{id:'paprika',n:'Paprika, rot',cat:'Obst & Gemüse',kcal:30,p:1,c:4,f:0.3,fib:2.1,
+ body:'Eines der Vitamin-C-reichsten Gemüse. Vitamin C verbessert die Aufnahme von Pflanzeneisen und ist nötig für Kollagen.',
+ why:'Ideal zu Linsen, Bohnen und Tofu.',when:'Roh oder kurz gegart.'},
+{id:'avocado',n:'Avocado',cat:'Fette',kcal:160,p:2,c:1.8,f:14.7,fib:6.7,
+ body:'Einfach ungesättigte Fettsäuren und Ballaststoffe; Fett im Essen verbessert die Aufnahme fettlöslicher Vitamine wie A und K aus Gemüse.',
+ why:'Viel Kalium, Ballaststoffe, Vitamin E.',when:'Nicht direkt vor dem Training (Fett verlangsamt die Verdauung).'},
+{id:'mandeln',n:'Mandeln',cat:'Fette',kcal:590,p:21,c:9,f:50,fib:12.5,
+ body:'Vitamin E schützt Zellmembranen vor Oxidation; Magnesium wird für die Muskelkontraktion und die Energiegewinnung (ATP) gebraucht.',
+ why:'Energiedicht, praktisch, wenn du im Aufbau Kalorien brauchst.',when:'Snacks; Portion ca. 30 g.'},
+{id:'erdnuss',n:'Erdnussbutter',cat:'Fette',kcal:600,p:25,c:13,f:50,fib:6,
+ body:'Erdnüsse sind Hülsenfrüchte: viel Protein, vor allem aber Fett, das lange satt hält.',
+ why:'Sehr kaloriendicht, Niacin und Magnesium. Am besten 100 % Erdnuss ohne Zusätze.',when:'Aufbauphase, Frühstück, Snacks.'},
+{id:'olive',n:'Olivenöl',cat:'Fette',kcal:884,p:0,c:0,f:100,fib:0,
+ body:'Ölsäure und Polyphenole (in nativem Öl extra) sind Teil der mediterranen Ernährung, die mit besserer Herz-Kreislauf-Gesundheit verbunden ist.',
+ why:'Hochwertigstes Fett zum Kochen und für Salate.',when:'Täglich, maßvoll (1 EL ≈ 10 g ≈ 88 kcal).'},
+{id:'chia',n:'Chiasamen',cat:'Fette',kcal:470,p:17,c:8,f:31,fib:34,
+ body:'Quellen stark auf und bilden ein Gel; liefern pflanzliche Omega-3-Fettsäure (ALA), die der Körper nur zu einem kleinen Teil in EPA/DHA umwandelt.',
+ why:'Extrem ballaststoffreich, Calcium, Magnesium.',when:'In Overnight Oats, Joghurt.'},
+{id:'milch',n:'Milch 1,5 %',cat:'Protein',kcal:47,p:3.4,c:4.8,f:1.5,fib:0,hide:1},
+{id:'honig',n:'Honig',cat:'Kohlenhydrate',kcal:304,p:0.3,c:80,f:0,fib:0,hide:1},
+{id:'passata',n:'Passierte Tomaten',cat:'Obst & Gemüse',kcal:28,p:1.4,c:4.5,f:0.2,fib:1,hide:1},
+{id:'zwiebel',n:'Zwiebel',cat:'Obst & Gemüse',kcal:38,p:1.1,c:7.6,f:0.1,fib:1.7,hide:1}
+];
+const FM=Object.fromEntries(F.map(x=>[x.id,x]));
+const shown=F.filter(x=>!x.hide);
+let cat='Alle';
+const cats=['Alle','Protein','Kohlenhydrate','Fette','Obst & Gemüse'];
+$('#cats').innerHTML=cats.map(c=>`<button class="chip" type="button" data-c="${c}" aria-pressed="${c==cat}">${c}</button>`).join('');
+$('#cats').onclick=e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.c;$('#cats').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderFoods()};
+const pd=x=>x.kcal?x.p/x.kcal*100:0;
+function macroBar(x){const t=x.p*4+x.c*4+x.f*9||1;return `<div class="mb" title="Energieanteile"><i class="dp" style="width:${x.p*4/t*100}%"></i><i class="dc" style="width:${x.c*4/t*100}%"></i><i class="df" style="width:${x.f*9/t*100}%"></i></div>`}
+function renderFoods(){
+ const q=$('#q').value.trim().toLowerCase(),s=$('#sort').value;
+ let L=shown.filter(x=>(cat=='Alle'||x.cat==cat)&&(!q||(x.n+x.body+x.why).toLowerCase().includes(q)));
+ L.sort((a,b)=>s=='pd'?pd(b)-pd(a):b[s]-a[s]);
+ $('#foods').innerHTML=L.length?L.map(x=>`<article class="card"><span class="tag">${x.cat}</span><h3>${x.n}</h3>
+ <table class="nut"><tr><td>Energie</td><td>${x.kcal} kcal</td></tr><tr><td style="color:var(--p)">Protein</td><td>${fmt(x.p,1)} g</td></tr><tr><td style="color:var(--c)">Kohlenhydrate</td><td>${fmt(x.c,1)} g</td></tr><tr><td style="color:var(--f)">Fett</td><td>${fmt(x.f,1)} g</td></tr><tr><td>Ballaststoffe</td><td>${fmt(x.fib,1)} g</td></tr><tr><td><b>Protein / 100 kcal</b></td><td><b>${fmt(pd(x),1)} g</b></td></tr></table>${macroBar(x)}
+ <div class="k">Was es im Körper macht</div><p>${x.body}</p><div class="k">Warum nützlich</div><p>${x.why}</p><div class="k">Wann</div><p style="margin:0">${x.when}</p></article>`).join(''):'<p>Nichts gefunden. Andere Suche oder Kategorie probieren.</p>';
+}
+$('#q').oninput=renderFoods;$('#sort').onchange=renderFoods;
+{const L=shown.filter(x=>x.p>=5).sort((a,b)=>pd(b)-pd(a)),m=Math.max(...L.map(pd));
+ $('#pdBars').innerHTML=L.map(x=>`<div class="row"><span>${x.n.replace(/ \(.*\)/,'')}</span><div class="tr"><div class="bf" style="width:${pd(x)/m*100}%"></div></div><span class="v">${fmt(pd(x),1)} g</span></div>`).join('')+'<p class="note" style="margin-top:8px">Nur Lebensmittel mit mindestens 5 g Protein pro 100 g.</p>'}
+renderFoods();
+
+/* ---------- Rechner + 24h-Grafik ---------- */
+const st={day:1,goal:'aufbau',meals:4};
+const PAL=[1.45,1.65,1.9],CHO=[4,6,8],PRO={aufbau:2.0,halten:1.8,def:2.3},ADJ={aufbau:1.1,halten:1,def:0.85};
+let R={};
+function seg(id,key,num){$(id).onclick=e=>{const b=e.target.closest('button');if(!b)return;st[key]=num?+b.dataset.v:b.dataset.v;$(id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));calc()}}
+seg('#day','day',1);seg('#goal','goal',0);seg('#meals','meals',1);
+['#kg','#cm','#age','#sex'].forEach(s=>$(s).addEventListener('input',calc));
+function calc(){
+ const kg=Math.min(160,Math.max(40,+$('#kg').value||78)),cm=+$('#cm').value||180,age=+$('#age').value||27;
+ const bmr=10*kg+6.25*cm-5*age+($('#sex').value=='m'?5:-161);
+ const kcal=Math.round(bmr*PAL[st.day]*ADJ[st.goal]/10)*10;
+ const P=Math.round(kg*PRO[st.goal]);let C=Math.round(kg*CHO[st.day]);
+ let Fg=Math.round((kcal-P*4-C*4)/9),note='';
+ if(Fg*9<kcal*.2){Fg=Math.round(kcal*.2/9);C=Math.max(0,Math.round((kcal-P*4-Fg*9)/4));note=' Kohlenhydrate wurden gekürzt, damit Fett bei mindestens 20 % der Energie bleibt.'}
+ R={kg,kcal,P,C,Fg};
+ $('#oK').textContent=fmt(kcal);$('#oP').textContent=P+' g';$('#oC').textContent=C+' g';$('#oF').textContent=Fg+' g';
+ const t=P*4+C*4+Fg*9;
+ $('#oBar').innerHTML=`<i style="background:#ff5c70;width:${P*4/t*100}%"></i><i style="background:#ffbf3d;width:${C*4/t*100}%"></i><i style="background:#72a5ff;width:${Fg*9/t*100}%"></i>`;
+ $('#oTxt').innerHTML=`${fmt(P/kg,1)} g Protein und ${fmt(C/kg,1)} g Kohlenhydrate pro kg · Fett ${Math.round(Fg*9/t*100)} % der Energie · pro Mahlzeit ${Math.round(P/st.meals)} g Protein (Richtwert ≥ ${Math.round(kg*.4)} g).${note}`;
+ drawDay();renderFuel();
+}
+const day24=$('#day24');
+function drawDay(){
+ const W=day24.clientWidth,H=day24.clientHeight;if(!W)return;
+ const L=34,Rm=12,T=16,B=30,pw=W-L-Rm,ph=H-T-B,h0=6,h1=24,x=h=>L+(h-h0)/(h1-h0)*pw;
+ const n=st.meals,g=R.P/n,times=Array.from({length:n},(_,i)=>7.5+i*(14.5/(n-1)));
+ const train=st.day>0?[17,st.day==2?19.5:18]:null;
+ const curve=t=>{let s=0;for(const ti of times){const d=t-ti;if(d>0){let a=1-Math.exp(-g/(0.3*R.kg));if(train&&ti>=train[1]-0.1)a*=1.3;s+=a*(d/1.5)*Math.exp(1-d/1.5)}}return Math.min(s,1.6)};
+ const yC=v=>T+ph-(v/1.6)*ph*0.92;
+ let d=`M${x(h0)},${yC(0)}`;for(let t=h0;t<=h1;t+=0.1)d+=`L${x(t).toFixed(1)},${yC(curve(t)).toFixed(1)}`;d+=`L${x(h1)},${yC(0)}Z`;
+ const gmax=80,bw=Math.max(10,Math.min(28,pw/30)),yb=v=>T+ph-v/gmax*ph*0.55;
+ let s=`<svg viewBox="0 0 ${W} ${H}" role="img">`;
+ if(train)s+=`<rect x="${x(train[0])}" y="${T}" width="${x(train[1])-x(train[0])}" height="${ph}" fill="#72a5ff" opacity=".16"/><text x="${(x(train[0])+x(train[1]))/2}" y="${T+14}" text-anchor="middle" fill="#9fc0ff" font-size="13">Training</text>`;
+ s+=`<rect x="${x(22.5)}" y="${T}" width="${x(24)-x(22.5)}" height="${ph}" fill="#ffffff" opacity=".05"/><text x="${x(23.25)}" y="${T+14}" text-anchor="middle" fill="#9aa0ab" font-size="13">Schlaf</text>`;
+ const tg=yb(R.kg*.4);s+=`<line x1="${L}" x2="${L+pw}" y1="${tg}" y2="${tg}" stroke="#ffbf3d" stroke-dasharray="4 4"/><text x="${L+pw}" y="${tg+17}" text-anchor="end" fill="#ffbf3d" font-size="13" paint-order="stroke" stroke="#14161b" stroke-width="4">Richtwert 0,4 g/kg</text>`;
+ s+=`<path class="mps" d="${d}" fill="#ff5c70" fill-opacity=".28" stroke="#ff5c70" stroke-width="2"/>`;
+ times.forEach(t=>{s+=`<rect x="${x(t)-bw/2}" y="${yb(Math.min(g,gmax))}" width="${bw}" height="${T+ph-yb(Math.min(g,gmax))}" rx="3" fill="#f1f2f4"/><text x="${x(t)}" y="${yb(Math.min(g,gmax))-6}" text-anchor="middle" fill="#f1f2f4" font-size="13" font-weight="600">${Math.round(g)} g</text>`});
+ s+=`<line x1="${L}" x2="${L+pw}" y1="${T+ph}" y2="${T+ph}" stroke="#555b66"/>`;
+ for(let h=6;h<=24;h+=W<520?6:3)s+=`<text x="${Math.min(x(h),W-26)}" y="${H-8}" text-anchor="middle" fill="#9aa0ab" font-size="13">${h} Uhr</text>`;
+ day24.innerHTML=s+'</svg>';
+}
+const ro1=new ResizeObserver(drawDay);ro1.observe(day24);
+
+/* ---------- Körper ---------- */
+const ic={
+ plate:'<svg viewBox="0 0 52 52"><circle cx="26" cy="26" r="22" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="26" cy="26" r="13" fill="var(--p)" opacity=".8"/></svg>',
+ gut:'<svg viewBox="0 0 52 52"><path d="M18 6c0 10 16 6 16 16s-20 4-20 14 14 8 14 12" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"/></svg>',
+ drop:'<svg viewBox="0 0 52 52"><path d="M26 5C18 18 12 26 12 33a14 14 0 0 0 28 0c0-7-6-15-14-28z" fill="var(--p)"/><circle cx="21" cy="33" r="3" fill="#fff"/><circle cx="30" cy="38" r="2.5" fill="#fff"/><circle cx="29" cy="28" r="2" fill="#fff"/></svg>',
+ key:'<svg viewBox="0 0 52 52"><circle cx="17" cy="26" r="10" fill="none" stroke="var(--c)" stroke-width="5"/><path d="M27 26h20M40 26v8M46 26v6" stroke="var(--c)" stroke-width="5"/></svg>',
+ muscle:'<svg viewBox="0 0 52 52"><path d="M6 34c6-18 18-24 26-20 6 3 4 10-2 10-4 0-6 4-2 6 8 4 14-2 18-8v16c-12 8-30 8-40-4z" fill="var(--p)"/></svg>',
+ grain:'<svg viewBox="0 0 52 52"><path d="M26 48V12" stroke="currentColor" stroke-width="3"/>'+[14,22,30].map(y=>`<ellipse cx="20" cy="${y}" rx="5" ry="8" transform="rotate(-30 20 ${y})" fill="var(--c)"/><ellipse cx="32" cy="${y}" rx="5" ry="8" transform="rotate(30 32 ${y})" fill="var(--c)"/>`).join('')+'</svg>',
+ liver:'<svg viewBox="0 0 52 52"><path d="M6 20c8-10 30-12 40-6 4 3 2 10-4 14-10 8-22 14-30 12C4 38 2 26 6 20z" fill="#8b2c2c"/></svg>',
+ bolt:'<svg viewBox="0 0 52 52"><path d="M30 4L10 30h14l-4 18 22-28H28z" fill="var(--c)"/></svg>'};
+const flow=(id,a)=>$(id).innerHTML=a.map((s,i)=>(i?'<div class="arr">↓</div>':'')+`<div class="st">${ic[s[0]]}<div><b>${s[1]}</b><p>${s[2]}</p></div></div>`).join('');
+flow('#flowP',[['plate','Mahlzeit','Protein aus Fleisch, Fisch, Milch, Eiern oder Hülsenfrüchten.'],['gut','Verdauung','Magen (Pepsin) und Dünndarm (Trypsin u. a.) spalten Protein in Aminosäuren und kurze Peptide. Whey braucht dafür weniger Zeit als Kasein oder ein festes Steak.'],['drop','Aminosäuren im Blut','Etwa 1–3 Stunden nach dem Essen steigt der Spiegel. Die 9 essenziellen Aminosäuren muss die Nahrung liefern.'],['key','Leucin schaltet an','Leucin aktiviert den Signalweg mTORC1. Für eine starke Antwort werden oft etwa 2–3 g Leucin pro Mahlzeit genannt, enthalten in rund 25–40 g hochwertigem Protein.'],['muscle','Muskelproteinsynthese','Neue kontraktile Proteine werden in die Muskelfasern eingebaut. Krafttraining macht den Muskel für 24 h und länger empfindlicher für dieses Signal.']]);
+flow('#flowC',[['grain','Mahlzeit','Stärke (Reis, Hafer, Kartoffeln) und Zucker (Obst, Honig).'],['gut','Verdauung','Amylasen in Speichel und Dünndarm zerlegen Stärke zu Glukose. Ballaststoffe, Fett und Protein verlangsamen das, reine Stärke und Zucker gehen schnell.'],['drop','Blutzucker und Insulin','Glukose steigt im Blut, Insulin öffnet Muskel- und Leberzellen für die Aufnahme und bremst den Proteinabbau.'],['liver','Glykogen speichern','Leber und Muskel bauen Glukose zu Glykogen zusammen. Direkt nach dem Training ist die Speichergeschwindigkeit am höchsten.'],['bolt','Energie in der Runde','Bei Kombinationen und Sprints wird Muskelglykogen schnell zu ATP abgebaut. Leere Speicher bedeuten: weniger Schlagkraft, frühere Ermüdung, schlechtere Entscheidungen.']]);
+{const S=[['Fettgewebe','ca. 50.000–100.000 kcal+',100,'var(--f)'],['Muskelglykogen','ca. 300–500 g (1.200–2.000 kcal)',8,'var(--c)'],['Leberglykogen','ca. 80–100 g (320–400 kcal)',3,'var(--c)'],['Blutzucker','ca. 4–5 g',0.6,'var(--c)']];
+ $('#store').innerHTML=S.map(s=>`<div class="row" style="grid-template-columns:8.5em minmax(0,1fr)"><span><b>${s[0]}</b></span><div><div class="tr" style="height:18px"><div class="bf" style="width:${Math.max(s[2],1.5)}%;background:${s[3]}"></div></div><span class="note">${s[1]}</span></div></div>`).join('')}
+const MI=[['Magnesium','Cofaktor für über 300 Enzyme, darunter die ATP-Bildung; nötig für Muskelkontraktion und -entspannung. Geht mit dem Schweiß verloren.','Haferflocken, Mandeln, Kürbiskerne, Hülsenfrüchte, Spinat'],
+['Eisen','Baustein von Hämoglobin und Myoglobin, die Sauerstoff zu den und in den Muskelzellen transportieren. Mangel senkt die Ausdauer deutlich.','Rindfleisch (Häm-Eisen), Linsen, Tofu (mit Vitamin C kombinieren)'],
+['Zink','Wichtig für Immunsystem, Wundheilung, Proteinsynthese und Testosteronbildung.','Rindfleisch, Haferflocken, Kürbiskerne, Käse'],
+['Vitamin D','Steuert Calcium- und Knochenstoffwechsel, Immunsystem und Muskelfunktion. Wird vor allem über Sonnenlicht in der Haut gebildet; im Winter in Deutschland oft zu niedrig.','Sonne, Lachs, Hering, Eigelb; bei Mangel ärztlich ergänzen'],
+['Kalium','Regelt mit Natrium die elektrische Spannung an Nerven- und Muskelzellen.','Kartoffeln, Bananen, Hülsenfrüchte, Avocado'],
+['Natrium','Hält Flüssigkeit im Blut und ist der Hauptmineralstoff im Schweiß. Bei viel Schwitzen gezielt ersetzen.','Salz, Brühe, Käse, Brot'],
+['Calcium','Knochen und die Auslösung jeder Muskelkontraktion.','Milchprodukte, Calcium-Tofu, Grünkohl, Mineralwasser'],
+['Vitamin B12','Blutbildung und Nervensystem. Nur in tierischen Produkten zuverlässig enthalten.','Fleisch, Fisch, Eier, Milch; vegan: supplementieren'],
+['Omega-3 (EPA/DHA)','Bestandteil von Zellmembranen, Ausgangsstoff für entzündungsregulierende Botenstoffe.','Lachs, Hering, Makrele; Algenöl'],
+['Vitamin C','Nötig für Kollagen in Sehnen, Bändern und Haut; verbessert die Aufnahme von Pflanzeneisen.','Paprika, Brokkoli, Zitrusfrüchte, Beeren']];
+$('#micro').innerHTML=MI.map(m=>`<tr><td data-l="Nährstoff"><b>${m[0]}</b></td><td data-l="Was er im Körper macht">${m[1]}</td><td data-l="Gute Quellen">${m[2]}</td></tr>`).join('');
+
+/* ---------- Training ---------- */
+const PR=[['muscle','Mechanische Spannung','Der Hauptreiz: Sätze nahe am Muskelversagen (etwa 0–3 Wiederholungen „im Tank“). Leichte und schwere Gewichte (ca. 6–30 Wdh.) bauen ähnlich viel Muskel auf, schwere bauen mehr Maximalkraft (Schoenfeld 2017).'],
+['bolt','Volumen','Mehr Sätze bringen mehr Wachstum, mit abnehmendem Zusatznutzen. Mindestens etwa 10 harte Sätze pro Muskel und Woche wirkten besser als weniger (Schoenfeld 2017).'],
+['key','Frequenz','Jeden Muskel mindestens 2× pro Woche trainieren war wirksamer als 1× (Schoenfeld 2016).'],
+['plate','Protein','Ca. 1,6 g/kg/Tag deckt für die meisten den Bedarf, 2,2 g/kg schöpft das Maximum aus (Morton 2018). Verteilt auf 4 Mahlzeiten à 0,4 g/kg (Schoenfeld & Aragon 2018).'],
+['drop','Progression','Über Wochen mehr Gewicht, Wiederholungen oder Sätze. Ohne steigende Anforderung stagniert der Reiz.'],
+['liver','Schlaf','Eine Nacht ohne Schlaf senkte die Muskelproteinsynthese um 18 % (Lamon 2021). 7–9 h sind das Ziel.']];
+$('#principles').innerHTML=PR.map(s=>`<div class="st">${ic[s[0]]}<div><b>${s[1]}</b><p>${s[2]}</p></div></div>`).join('');
+$('#week').innerHTML=[['Mo','Kraft A','Ganzkörper','kr'],['Di','Kickboxen','Technik','kb'],['Mi','Kraft B','+ lockeres Cardio','kr'],['Do','Kickboxen','Sparring','kb'],['Fr','Kraft A','Ganzkörper','kr'],['Sa','Kickboxen','Pratzen + Kondition','kb'],['So','Ruhe','Spaziergang','']].map(d=>`<div class="${d[3]}"><span class="note">${d[0]}</span><b>${d[1]}</b>${d[2]}</div>`).join('');
+const bal=$('#balance');
+function drawBal(){const W=bal.clientWidth,H=bal.clientHeight;if(!W)return;const L=10,Rm=10,T=24,B=28,pw=W-L-Rm,mid=T+(H-T-B)/2,amp=(H-T-B)/2-6,x=h=>L+h/24*pw;
+ const meals=[8,12.5,17,21],f=t=>{let v=-0.35;for(const m of meals){const d=t-m;if(d>0)v+=1.25*(d/1.5)*Math.exp(1-d/1.5)*(m>=17?1.25:1)}return Math.max(-1,Math.min(1,v))};
+ let up=`M${x(0)},${mid}`;for(let t=0;t<=24;t+=0.1)up+=`L${x(t).toFixed(1)},${(mid-f(t)*amp).toFixed(1)}`;up+=`L${x(24)},${mid}Z`;
+ let s=`<svg viewBox="0 0 ${W} ${H}"><defs><clipPath id="cu"><rect x="0" y="0" width="${W}" height="${mid}"/></clipPath><clipPath id="cd"><rect x="0" y="${mid}" width="${W}" height="${H}"/></clipPath></defs>`;
+ s+=`<rect x="${x(15.5)}" y="${T}" width="${x(17)-x(15.5)}" height="${H-T-B}" fill="var(--f)" opacity=".14"/>`;
+ s+=`<path d="${up}" fill="var(--g)" clip-path="url(#cu)" opacity=".75"/><path d="${up}" fill="var(--p)" clip-path="url(#cd)" opacity=".7"/><line x1="${L}" x2="${W-Rm}" y1="${mid}" y2="${mid}" stroke="var(--ink)"/>`;
+ s+=`<text x="${L+4}" y="${T-8}" font-size="13" fill="var(--g)" font-weight="600">Aufbau &gt; Abbau</text><text x="${L+4}" y="${H-B+18}" font-size="13" fill="var(--p)" font-weight="600">Abbau &gt; Aufbau</text>`;
+ s+=`<text x="${(x(15.5)+x(17))/2}" y="${T+14}" font-size="13" text-anchor="middle" fill="var(--f)">Training</text>`;
+ meals.forEach(m=>s+=`<circle cx="${x(m)}" cy="${mid}" r="5" fill="var(--ink)"/>`);
+ for(let h=0;h<=24;h+=W<520?12:6)s+=`<text x="${Math.min(Math.max(x(h),18),W-26)}" y="${H-6}" font-size="13" text-anchor="middle" fill="var(--mute)">${h} h</text>`;
+ bal.innerHTML=s+'</svg>'}
+const ro2=new ResizeObserver(drawBal);ro2.observe(bal);
+
+/* ---------- Kickboxen ---------- */
+$('#systems').innerHTML=[['bolt','Phosphokreatin-System (0–10 s)','Liefert sofort Energie für explosive Aktionen: Jab-Cross, Lowkick, Ausweichschritt. Erholt sich in Pausen zu großen Teilen innerhalb von 1–3 Minuten. Kreatin vergrößert diesen Speicher.'],['grain','Glykolyse (ca. 10 s – 2 min)','Längere Schlagserien und Druckphasen. Baut Glykogen schnell ab, dabei entstehen Wasserstoffionen, die den Muskel „sauer“ machen. Kohlenhydrate füllen den Speicher, Beta-Alanin puffert die Säure.'],['drop','Aerobes System (ab ca. 1 min)','Trägt den größten Teil über die gesamte Runde und erholt das Phosphokreatin zwischen den Aktionen und in der Rundenpause. Eine gute Ausdauerbasis heißt: schneller wieder explosiv.']].map(s=>`<div class="st">${ic[s[0]]}<div><b>${s[1]}</b><p>${s[2]}</p></div></div>`).join('');
+const rnd=$('#round');
+function drawRound(){const W=rnd.clientWidth,H=rnd.clientHeight;if(!W)return;const L=34,Rm=10,T=18,B=30,pw=W-L-Rm,ph=H-T-B,x=t=>L+t/120*pw,y=v=>T+ph-v*ph;
+ let seed=7;const rnd2=()=>(seed=seed*16807%2147483647)/2147483647;
+ const pts=[];for(let t=0;t<=120;t+=0.5){pts.push([t,0.38+rnd2()*0.06])}
+ const bursts=[[8,3],[21,5],[34,2],[47,9],[66,3],[78,4],[93,12],[112,4]];
+ bursts.forEach(([b,d])=>pts.forEach(p=>{if(p[0]>=b&&p[0]<=b+d)p[1]=0.82+rnd2()*0.16}));
+ let d=`M${x(0)},${y(0)}`;pts.forEach(p=>d+=`L${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`);d+=`L${x(120)},${y(0)}Z`;
+ let s=`<svg viewBox="0 0 ${W} ${H}"><path d="${d}" fill="var(--p)" opacity=".85"/>`;
+ s+=`<line x1="${L}" x2="${W-Rm}" y1="${y(0.4)}" y2="${y(0.4)}" stroke="var(--f)" stroke-width="2" stroke-dasharray="5 4"/>`;
+ s+=`<text x="${W-Rm}" y="${y(0.4)+16}" text-anchor="end" font-size="13" fill="var(--f)" font-weight="600">aerobe Grundlast</text>`;
+ s+=`<text x="${x(93)}" y="${T+10}" text-anchor="middle" font-size="13" fill="var(--p)" font-weight="600">lange Serie: Glykolyse</text>`;
+ s+=`<text x="${x(8)}" y="${T+10}" font-size="13" fill="var(--ink)">kurze Explosion: PCr</text>`;
+ s+=`<line x1="${L}" x2="${W-Rm}" y1="${y(0)}" y2="${y(0)}" stroke="var(--mute)"/>`;
+ for(let t=0;t<=120;t+=W<520?60:30)s+=`<text x="${Math.min(x(t),W-22)}" y="${H-8}" text-anchor="middle" font-size="13" fill="var(--mute)">${t} s</text>`;
+ s+=`<text x="${L-6}" y="${y(0.9)}" text-anchor="end" font-size="13" fill="var(--mute)">hoch</text><text x="${L-6}" y="${y(0.1)}" text-anchor="end" font-size="13" fill="var(--mute)">tief</text>`;
+ rnd.innerHTML=s+'</svg>'}
+const ro3=new ResizeObserver(drawRound);ro3.observe(rnd);
+function renderFuel(){const kg=R.kg||78,r=(a,b)=>`${Math.round(kg*a)}–${Math.round(kg*b)} g`;
+ $('#fuel').innerHTML=[['3–4 h vorher','Normale Mahlzeit: Kohlenhydrate + Protein, wenig Fett und Ballaststoffe. Für dich: '+r(1,2)+' Kohlenhydrate (1–2 g/kg), ca. '+Math.round(kg*.3)+' g Protein. Beispiel: Reis-Hähnchen-Bowl.'],['30–60 min vorher','Wenn nötig ein kleiner, leicht verdaulicher Snack: Banane, Reiswaffeln, Skyr mit Honig. Koffein, falls genutzt, etwa jetzt (3–6 mg/kg = '+Math.round(kg*3)+'–'+Math.round(kg*6)+' mg).'],['Während','Unter 60 min reicht Wasser. Bei langen Einheiten (über 60 min) 30–60 g Kohlenhydrate pro Stunde, z. B. Sportgetränk oder Banane, bei viel Schweiß mit Salz.'],['Direkt danach','Protein ca. 0,3–0,4 g/kg ('+Math.round(kg*.3)+'–'+Math.round(kg*.4)+' g) plus Kohlenhydrate. Bei zwei Einheiten am Tag schnell auffüllen: ca. 1,0–1,2 g/kg pro Stunde in den ersten 4 h ('+r(1,1.2)+' pro Stunde).'],['Vor dem Schlafen','30–40 g langsames Protein (Quark, Skyr, Kasein) unterstützt die Regeneration über Nacht (Res 2012, Snijders 2015).']].map(x=>`<div class="r"><b>${x[0]}</b><div>${x[1]}</div></div>`).join('')}
+function hyd(){const b=+$('#hb').value,a=+$('#ha').value,dr=+$('#hd').value||0;if(!b||!a){$('#hOut').textContent='–';$('#hTxt').textContent='Bitte beide Gewichte eintragen.';return}
+ const loss=b-a,pc=loss/b*100,sweat=loss+dr;
+ $('#hOut').innerHTML=`${fmt(pc,1)} % <span style="font-size:.5em;color:var(--mute)">Körpergewicht verloren</span>`;
+ $('#hTxt').innerHTML=loss<=0?'Kein Gewichtsverlust: du hast ausreichend getrunken.':`Schweißverlust ca. <b>${fmt(sweat,1)} l</b> im Training. Zum Auffüllen etwa <b>${fmt(loss*1.25,1)}–${fmt(loss*1.5,1)} l</b> in den nächsten Stunden trinken. ${pc>=2?'<b style="color:var(--p)">Über 2 %: beim nächsten Mal mehr während des Trainings trinken.</b>':'Unter 2 %: gut im Rahmen.'}`}
+['#hb','#ha','#hd'].forEach(s=>$(s).addEventListener('input',hyd));
+
+/* ---------- Rezepte ---------- */
+const RC=[
+{n:'Protein Overnight Oats',t:'Frühstück',z:[['hafer',60],['skyr',150],['milch',150],['beeren',100],['chia',10]],s:['Hafer, Chia und Milch verrühren.','Skyr unterheben, über Nacht in den Kühlschrank.','Morgens mit Heidelbeeren toppen.'],w:'Langsame Kohlenhydrate mit Beta-Glucan, dazu Kasein aus Skyr. Ideal 2–4 h vor dem Training.'},
+{n:'Hähnchen-Reis-Bowl',t:'Vor dem Training',z:[['haehnchen',150],['reis',80],['brokkoli',150],['paprika',80],['olive',5]],s:['Reis nach Packung kochen.','Hähnchen in Streifen in Öl anbraten, würzen (Paprika, Knoblauch, Sojasauce).','Brokkoli 4 min dämpfen, Paprika roh dazu.'],w:'Der Klassiker 3–4 h vor einer harten Einheit: viel Stärke, mageres Protein, wenig Fett.'},
+{n:'Lachs, Süßkartoffel & Spinat',t:'Nach dem Training',z:[['lachs',150],['suesskart',250],['spinat',100],['olive',5]],s:['Süßkartoffel in Würfeln bei 200 °C ca. 25 min backen.','Lachs auf der Haut 4 min, gewendet 2 min braten.','Spinat in der Pfanne zusammenfallen lassen, mit Zitrone.'],w:'Omega-3, Vitamin D, Beta-Carotin, Nitrat und Kohlenhydrate zum Auffüllen.'},
+{n:'Linsen-Bolognese',t:'Hauptmahlzeit',z:[['vkpasta',100],['rind',125],['linsen',40],['passata',250],['zwiebel',50],['olive',5]],s:['Zwiebel in Öl anschwitzen, Hack krümelig braten.','Linsen und Passata zugeben, 15 min köcheln, mit Wasser verdünnen falls nötig.','Mit Vollkornnudeln servieren.'],w:'Tierisches und pflanzliches Protein kombiniert, viel Ballaststoff und Eisen.'},
+{n:'Tofu-Gemüse-Pfanne',t:'Hauptmahlzeit',z:[['tofu',200],['reis',80],['brokkoli',150],['paprika',100],['olive',10]],s:['Tofu gut ausdrücken, würfeln, in Öl knusprig braten.','Gemüse zugeben, mit Sojasauce, Ingwer, Chili würzen.','Mit Reis servieren.'],w:'Pflanzlich und vollständig: Soja hat alle essenziellen Aminosäuren, Paprika verbessert die Eisenaufnahme.'},
+{n:'Banane-Skyr-Honig',t:'Vor dem Training',z:[['skyr',200],['banane',120],['honig',15]],s:['Banane in Scheiben schneiden.','Auf Skyr geben, Honig darüber.'],w:'Schnelle Kohlenhydrate und Protein, leicht verdaulich, 45–90 min vorher.'},
+{n:'Quark-Bowl für die Nacht',t:'Vor dem Schlafen',z:[['quark',250],['erdnuss',15],['beeren',100]],s:['Quark mit etwas Wasser oder Milch cremig rühren.','Beeren und Erdnussbutter darauf.'],w:'Rund 30 g langsames Kaseinprotein für die Regeneration über Nacht.'},
+{n:'Kartoffel-Eier-Frühstück',t:'Frühstück',z:[['kartoffel',250],['eier',180],['spinat',60],['olive',5]],s:['Gekochte Kartoffeln in Scheiben in Öl anbraten.','Eier verquirlen, mit Spinat in die Pfanne, stocken lassen.'],w:'Ganze Eier plus sättigende Kartoffeln: viel Protein und Kalium.'}];
+let rcat='Alle';const rcats=['Alle','Frühstück','Vor dem Training','Nach dem Training','Hauptmahlzeit','Vor dem Schlafen'];
+$('#rcats').innerHTML=rcats.map(c=>`<button class="chip" type="button" data-c="${c}" aria-pressed="${c==rcat}">${c}</button>`).join('');
+$('#rcats').onclick=e=>{const b=e.target.closest('button');if(!b)return;rcat=b.dataset.c;$('#rcats').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderRec()};
+function renderRec(){$('#recipes').innerHTML=RC.filter(r=>rcat=='Alle'||r.t==rcat).map(r=>{const m={kcal:0,p:0,c:0,f:0};r.z.forEach(([id,g])=>{for(const k in m)m[k]+=FM[id][k]*g/100});
+ return `<article class="card"><span class="tag">${r.t}</span><h3>${r.n}</h3><div class="figs" style="grid-template-columns:repeat(4,minmax(0,1fr));margin:8px 0">
+ <div class="fg" style="border-color:var(--mute)"><b style="font-size:26px">${Math.round(m.kcal)}</b><span style="color:var(--mute)">kcal</span></div><div class="fg" style="border-color:var(--p)"><b style="font-size:26px">${Math.round(m.p)}</b><span style="color:var(--mute)">g Protein</span></div><div class="fg" style="border-color:var(--c)"><b style="font-size:26px">${Math.round(m.c)}</b><span style="color:var(--mute)">g KH</span></div><div class="fg" style="border-color:var(--f)"><b style="font-size:26px">${Math.round(m.f)}</b><span style="color:var(--mute)">g Fett</span></div></div>
+ <div class="k">Zutaten</div><p style="margin:0">${r.z.map(([id,g])=>`${g} g ${FM[id].n.replace(' (roh)','').replace(' (trocken)',' (trocken)')}`).join(' · ')}</p><div class="k">Zubereitung</div><ol class="steps">${r.s.map(x=>`<li>${x}</li>`).join('')}</ol><div class="k">Warum es funktioniert</div><p style="margin:0">${r.w}</p></article>`}).join('')}
+renderRec();
+
+/* ---------- Supplements ---------- */
+const SU=[['Kreatin-Monohydrat','A','Erhöht den Phosphokreatin-Speicher im Muskel: mehr Wiederholungen und explosive Aktionen, im Zusammenspiel mit Training mehr Muskel- und Kraftzuwachs.','3–5 g täglich, Zeitpunkt egal (Kreider 2017)','Kann 1–2 kg Wasser im Muskel binden: bei Gewichtsklassen einplanen. Gut untersucht und bei Gesunden sicher.'],
+['Proteinpulver (Whey, Kasein, pflanzlich)','A','Liefert Aminosäuren wie normales Lebensmittelprotein, nur praktischer.','20–40 g pro Portion, wenn das Essen nicht reicht','Kein Muss; zählt einfach zur Tagesmenge.'],
+['Koffein','A','Blockiert Adenosin-Rezeptoren im Gehirn: weniger Ermüdungsgefühl, bessere Reaktion und Ausdauer.','3–6 mg/kg ca. 60 min vorher (Guest 2021)','Schlechter Schlaf bei Abendtraining; mit niedriger Dosis beginnen.'],
+['Beta-Alanin','A','Erhöht Carnosin im Muskel, das Säure puffert. Am wirksamsten bei Belastungen von 1–4 Minuten, also genau Rundenlänge.','4–6 g/Tag in kleinen Dosen, mindestens 2–4 Wochen (Trexler 2015)','Harmloses Kribbeln der Haut; kleinere Einzeldosen helfen.'],
+['Nitrat (Rote-Bete-Saft)','A','Wird zu Stickstoffmonoxid: erweitert Gefäße, kann den Sauerstoffverbrauch senken.','ca. 6–8 mmol (≈ 370–500 mg) Nitrat, 2–3 h vorher','Wirkt bei Hochtrainierten oft schwächer; keine antibakterielle Mundspülung davor.'],
+['Natriumbicarbonat','A','Puffert Säure im Blut bei hochintensiven Belastungen.','0,2–0,3 g/kg, 60–180 min vorher','Häufig Magen-Darm-Probleme; vorher im Training testen.'],
+['Vitamin D','A*','Knochen, Muskeln, Immunsystem.','Nur bei nachgewiesenem Mangel, nach Blutwert','*Medizinisches Supplement; Dosierung ärztlich abklären.'],
+['Omega-3 (Fischöl)','B','EPA/DHA für Zellmembranen und Entzündungsregulation.','Je nach Produkt; Alternative: 1–2× Fisch pro Woche','Ergebnisse für Leistung und Muskel uneinheitlich.'],
+['Sauerkirschsaft','B','Polyphenole; mögliche schnellere Erholung in intensiven Phasen.','In Studien meist 2× täglich über mehrere Tage','Nicht dauerhaft, eher in Wettkampf- oder Lagerphasen.'],
+['BCAA','C','Liefern nur 3 der 9 essenziellen Aminosäuren.','–','Bei ausreichend Protein kein belegter Zusatznutzen.']];
+$('#supp').innerHTML=SU.map(s=>`<tr><td data-l="Mittel"><b>${s[0]}</b></td><td data-l="AIS"><span class="ev ev${s[1][0]}">${s[1]}</span></td><td data-l="Wirkung im Körper">${s[2]}</td><td data-l="Dosis">${s[3]}</td><td data-l="Beachten">${s[4]}</td></tr>`).join('');
+
+/* ---------- Studien ---------- */
+const ST=[
+['Protein','Morton RW et al.','2018','Br J Sports Med','Meta-Analyse aus 49 Studien mit 1.863 Teilnehmenden: Proteinzufuhr steigert die Zuwächse durch Krafttraining; der Nutzen flacht bei etwa 1,6 g/kg/Tag ab (obere Grenze des Vertrauensbereichs ca. 2,2 g/kg).','Ziel 1,6–2,2 g/kg/Tag.','Morton protein supplementation meta-regression 2018'],
+['Protein','Schoenfeld BJ, Aragon AA','2018','J Int Soc Sports Nutr','Übersicht zur Proteinmenge pro Mahlzeit: Empfehlung von 0,4 g/kg pro Mahlzeit über mindestens 4 Mahlzeiten (bis 0,55 g/kg für 2,2 g/kg/Tag).','Tagesprotein gleichmäßig auf 4+ Mahlzeiten verteilen.','Schoenfeld Aragon how much protein single meal'],
+['Protein','Moore DR et al.','2009','Am J Clin Nutr','Junge Männer nach Beintraining: 20 g Eiprotein stimulierten die Muskelproteinsynthese maximal, 40 g brachten keinen weiteren Anstieg, aber mehr Leucin-Oxidation.','Grundlage für die „20–25 g pro Mahlzeit“-Regel.','Moore ingested protein dose response 2009'],
+['Protein','Macnaughton LS et al.','2016','Physiol Rep','Nach einem Ganzkörpertraining erhöhten 40 g Whey die Muskelproteinsynthese stärker als 20 g.','Nach großen Ganzkörpereinheiten eher 40 g.','Macnaughton 40 g whey whole-body resistance exercise'],
+['Protein','Trommelen J et al.','2023','Cell Rep Med','100 g Milchprotein nach dem Training führten zu einer größeren und deutlich länger anhaltenden (über 12 h) anabolen Antwort als 25 g.','Große Proteinportionen sind nicht „verschwendet“, sie wirken nur länger.','Trommelen anabolic response protein no upper limit'],
+['Protein','Res PT et al.','2012','Med Sci Sports Exerc','40 g Kasein vor dem Schlafen nach abendlichem Training verbesserten die Proteinsynthese über Nacht.','Proteinreiche Abendmahlzeit lohnt sich.','Res protein ingestion before sleep overnight recovery'],
+['Protein','Snijders T et al.','2015','J Nutr','12 Wochen Krafttraining mit Protein vor dem Schlafen: größere Zuwächse an Kraft und Muskelquerschnitt als die Placebogruppe.','Quark am Abend ist ein einfacher Hebel.','Snijders protein ingestion before sleep 12 weeks'],
+['Protein','van Vliet S et al.','2017','Am J Clin Nutr','Ganze Eier regten die Muskelproteinsynthese nach dem Training stärker an als Eiklar mit gleicher Proteinmenge.','Das Eigelb gehört dazu.','van Vliet whole eggs egg whites myofibrillar protein synthesis'],
+['Protein','Hevia-Larraín V et al.','2021','Sports Med','Bei 1,6 g/kg/Tag bauten Veganer (vorwiegend Sojaprotein) und Mischköstler in 12 Wochen ähnlich viel Muskel und Kraft auf.','Auch pflanzlich klappt Muskelaufbau, wenn die Menge stimmt.','Hevia-Larrain high-protein plant-based diet versus omnivorous'],
+['Protein','Jäger R et al.','2017','J Int Soc Sports Nutr','ISSN-Positionspapier: 1,4–2,0 g/kg/Tag für Trainierende, 20–40 g pro Portion alle 3–4 h, 700–3.000 mg Leucin pro Portion.','Praxisrahmen für Menge und Verteilung.','Jager ISSN position stand protein and exercise 2017'],
+['Protein','Helms ER et al.','2014','Int J Sport Nutr Exerc Metab','In der Diät profitieren schlanke Kraftsportler von höherer Zufuhr: 2,3–3,1 g/kg fettfreie Masse.','Beim Definieren Protein eher erhöhen.','Helms dietary protein caloric restriction resistance trained lean athletes'],
+['Training','Schoenfeld BJ, Ogborn D, Krieger JW','2017','J Sports Sci','Dosis-Wirkung: mehr wöchentliche Sätze, mehr Muskelwachstum; 10+ Sätze pro Muskel und Woche schnitten besser ab.','Mindestens ~10 harte Sätze pro Muskel/Woche.','Schoenfeld dose-response weekly resistance training volume'],
+['Training','Schoenfeld BJ, Ogborn D, Krieger JW','2016','Sports Med','Mindestens zweimal pro Woche pro Muskel trainieren brachte mehr Hypertrophie als einmal.','Ganzkörper- oder Oberkörper/Unterkörper-Pläne.','Schoenfeld effects of resistance training frequency 2016'],
+['Training','Schoenfeld BJ et al.','2017','J Strength Cond Res','Leichte und schwere Lasten bis zum Versagen: ähnliche Hypertrophie, schwere Lasten mehr Maximalkraft.','Wiederholungsbereich frei wählbar, Anstrengung zählt.','Schoenfeld low- vs high-load resistance training meta-analysis'],
+['Training','Wilson JM et al.','2012','J Strength Cond Res','Meta-Analyse zu Kraft- und Ausdauertraining kombiniert: Störeffekte hängen von Art, Häufigkeit und Dauer des Ausdauertrainings ab.','Kraft und Kickboxen gut verteilen.','Wilson concurrent training meta-analysis 2012'],
+['Regeneration','Lamon S et al.','2021','Physiol Rep','Eine Nacht ohne Schlaf senkte die Muskelproteinsynthese um 18 %, Cortisol stieg, Testosteron sank.','Schlaf ist Teil des Trainings.','Lamon acute sleep deprivation muscle protein synthesis'],
+['Regeneration','Howatson G et al.','2010','Scand J Med Sci Sports','Sauerkirschsaft vor und nach einem Marathon: schnellere Kraftrückkehr, geringere Entzündungsmarker.','Option in intensiven Phasen.','Howatson tart cherry juice marathon'],
+['Kohlenhydrate','Thomas DT, Erdman KA, Burke LM','2016','Med Sci Sports Exerc','ACSM/AND/DC-Positionspapier: Kohlenhydrate 3–5 g/kg (leicht), 5–7 (moderat ~1 h/Tag), 6–10 (1–3 h/Tag); Protein 1,2–2,0 g/kg; Fett 20–35 % der Energie.','Kohlenhydrate an die Trainingslast anpassen.','Thomas Erdman Burke nutrition and athletic performance 2016'],
+['Kohlenhydrate','Kerksick CM et al.','2017','J Int Soc Sports Nutr','ISSN-Positionspapier Nährstoff-Timing: Zeitpunkt wichtig v. a. bei mehreren Einheiten pro Tag und für schnelles Glykogen-Auffüllen.','Bei Doppeltraining direkt danach essen.','Kerksick ISSN position stand nutrient timing'],
+['Kohlenhydrate','Nieman DC et al.','2012','PLoS One','Bananen hielten die Leistung bei 75 km Radfahren ebenso gut aufrecht wie ein 6%iges Kohlenhydratgetränk.','Echtes Essen funktioniert als Treibstoff.','Nieman bananas carbohydrate beverage cycling 2012'],
+['Kohlenhydrate','Holt SH et al.','1995','Eur J Clin Nutr','Sättigungsindex von 38 Lebensmitteln: gekochte Kartoffeln am sättigendsten.','Kartoffeln für die Diät.','Holt satiety index common foods 1995'],
+['Supplements','Kreider RB et al.','2017','J Int Soc Sports Nutr','ISSN-Positionspapier: Kreatin-Monohydrat ist das wirksamste legale Supplement für hochintensive Leistung und fettfreie Masse und bei Gesunden sicher.','3–5 g täglich.','Kreider ISSN position stand creatine 2017'],
+['Supplements','Guest NS et al.','2021','J Int Soc Sports Nutr','ISSN-Positionspapier Koffein: 3–6 mg/kg verbessern viele Leistungsarten, individuelle Unterschiede groß.','Dosis testen, Schlaf beachten.','Guest ISSN position stand caffeine 2021'],
+['Supplements','Trexler ET et al.','2015','J Int Soc Sports Nutr','ISSN-Positionspapier Beta-Alanin: 4–6 g/Tag über mindestens 2 Wochen erhöhen Carnosin; Nutzen v. a. bei 1–4 min Belastung.','Passt zur Rundenlänge im Kickboxen.','Trexler ISSN position stand beta-alanine'],
+['Supplements','Jones AM','2014','Sports Med','Übersicht: Nahrungsnitrat kann den Sauerstoffbedarf senken und die Ausdauerleistung verbessern, bei Hochtrainierten weniger.','Rote Bete als Option.','Jones dietary nitrate supplementation exercise performance 2014'],
+['Supplements','Maughan RJ et al.','2018','Br J Sports Med','IOC-Konsens zu Supplements: wenige sind gut belegt, Verunreinigung mit Dopingsubstanzen ist ein reales Risiko.','Getestete Produkte wählen.','Maughan IOC consensus statement dietary supplements high-performance athlete'],
+['Regeneration','Lin HH et al.','2011','Asia Pac J Clin Nutr','24 Erwachsene mit Schlafproblemen aßen 4 Wochen lang 2 Kiwis 1 h vor dem Schlafen: schnelleres Einschlafen, längerer Schlaf. Kleine Studie ohne Kontrollgruppe.','Interessant, aber nicht als Beweis werten.','Lin kiwifruit consumption sleep quality adults sleep problems'],
+['Protein','Evenepoel P et al.','1998','J Nutr','Gegartes Eiprotein wurde zu ca. 91 % verdaut, rohes nur zu ca. 51 %.','Eier immer garen.','Evenepoel digestibility cooked raw egg protein'],
+['Protein','Schoenfeld BJ, Aragon AA, Krieger JW','2013','J Int Soc Sports Nutr','Meta-Analyse zum Protein-Timing: Der scheinbare Vorteil von Protein direkt nach dem Training erklärte sich größtenteils durch eine höhere Gesamtproteinmenge.','Die Tagesmenge ist wichtiger als die Minute.','Schoenfeld Aragon Krieger effect of protein timing meta-analysis'],
+['Regeneration','Shaw G et al.','2017','Am J Clin Nutr','15 g Gelatine mit Vitamin C eine Stunde vor kurzem Seilspringen verdoppelten etwa den Marker für Kollagensynthese.','Möglicher Hebel für Sehnen und Bänder.','Shaw vitamin C enriched gelatin collagen synthesis'],
+['Regeneration','Black CD et al.','2010','J Pain','11 Tage 2 g Ingwer täglich (roh oder erhitzt) verringerten den Muskelschmerz nach exzentrischem Training um etwa ein Viertel.','Ingwer im Essen schadet nicht.','Black ginger reduces muscle pain eccentric exercise'],
+['Regeneration','Karp JR et al.','2006','Int J Sport Nutr Exerc Metab','Schokomilch als Erholungsgetränk zwischen zwei Ausdauerbelastungen war mindestens so wirksam wie ein Sportgetränk.','Günstige Alternative zum Shake.','Karp chocolate milk post-exercise recovery aid'],
+['Lebensmittel','Unlu NZ et al.','2005','J Nutr','Avocado im Salat erhöhte die Aufnahme von Carotinoiden aus dem Gemüse um ein Vielfaches.','Etwas Fett zum Salat.','Unlu carotenoid absorption avocado salad salsa'],
+['Lebensmittel','Shoba G et al.','1998','Planta Med','Piperin aus schwarzem Pfeffer erhöhte die Bioverfügbarkeit von Curcumin beim Menschen um etwa 2000 %.','Kurkuma immer mit Pfeffer.','Shoba piperine curcumin bioavailability'],
+['Kampfsport','Reale R, Slater G, Burke LM','2017','Int J Sports Physiol Perform','Übersicht zu akutem Gewichtmachen im Kampfsport: Methoden, Risiken und Strategien, um Leistung nach dem Wiegen zu erhalten.','Gewicht langsam machen, akute Verluste klein halten.','Reale acute weight loss strategies combat sports'],
+['Kampfsport','Sawka MN et al.','2007','Med Sci Sports Exerc','ACSM-Positionspapier Flüssigkeit: Körpergewichtsverlust durch Schwitzen unter 2 % halten, um Leistungseinbußen zu vermeiden.','Vor/nach dem Training wiegen.','Sawka ACSM position stand exercise and fluid replacement 2007']];
+let scat='Alle';const scats=['Alle','Protein','Training','Kohlenhydrate','Regeneration','Lebensmittel','Supplements','Kampfsport'];
+$('#scats').innerHTML=scats.map(c=>`<button class="chip" type="button" data-c="${c}" aria-pressed="${c==scat}">${c}</button>`).join('');
+$('#scats').onclick=e=>{const b=e.target.closest('button');if(!b)return;scat=b.dataset.c;$('#scats').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b));renderSt()};
+function renderSt(){$('#studies').innerHTML=ST.filter(s=>scat=='Alle'||s[0]==scat).map(s=>`<div class="study"><span class="tag">${s[0]}</span><b>${s[1]} (${s[2]})</b> <span class="meta">${s[3]}</span><p style="margin:6px 0 4px">${s[4]}</p><p style="margin:0;font-size:15px"><b>Für dich:</b> ${s[5]} · <a href="https://pubmed.ncbi.nlm.nih.gov/?term=${encodeURIComponent(s[6])}" target="_blank" rel="noopener">Auf PubMed suchen</a></p></div>`).join('')}
+renderSt();
+
+/* ---------- Tipps & Fakten ---------- */
+const seeds=(n,r,cx,cy,col,rx,ry)=>Array.from({length:n},(_,i)=>{const a=i/n*360,x=cx+r*Math.cos(a*Math.PI/180),y=cy+r*Math.sin(a*Math.PI/180);return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="${rx}" ry="${ry}" fill="${col}" transform="rotate(${a+90} ${x.toFixed(1)} ${y.toFixed(1)})"/>`}).join('');
+const ART={
+kiwi:`<svg viewBox="0 0 120 120"><ellipse cx="62" cy="112" rx="40" ry="5" fill="#000" opacity=".12"/><circle cx="60" cy="60" r="52" fill="#7a5a2e"/><circle cx="60" cy="60" r="47" fill="#76b041"/><circle cx="60" cy="60" r="33" fill="#9fd063"/>${seeds(36,22,60,60,'#4fa02a',1,10)}<ellipse cx="60" cy="60" rx="13" ry="10" fill="#f4f7dc"/>${seeds(22,19,60,60,'#1b1b1b',1.8,3.6)}<path d="M28 34a40 40 0 0 1 22-14" stroke="#fff" stroke-width="4" fill="none" opacity=".35" stroke-linecap="round"/></svg>`,
+beeren:`<svg viewBox="0 0 120 120"><ellipse cx="60" cy="110" rx="46" ry="5" fill="#000" opacity=".12"/>${[[38,76,24],[82,78,22],[60,44,23]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#3b4c99"/><circle cx="${x}" cy="${y}" r="${r}" fill="#7d8fd6" opacity=".25" transform="translate(-4 -4) scale(1)"/><circle cx="${x}" cy="${y}" r="${r-4}" fill="#34448c"/><ellipse cx="${x-r*.4}" cy="${y-r*.45}" rx="${r*.28}" ry="${r*.16}" fill="#fff" opacity=".45" transform="rotate(-30 ${x-r*.4} ${y-r*.45})"/><path d="M${x-5} ${y-r+3}l5 4 5-4-2 6-3 3-3-3z" fill="#1d2754"/>`).join('')}</svg>`,
+banane:`<svg viewBox="0 0 120 120"><ellipse cx="62" cy="106" rx="44" ry="5" fill="#000" opacity=".12"/><path d="M16 34C24 92 92 104 110 58 92 78 40 78 28 32z" fill="#f6c915"/><path d="M28 32C40 78 92 78 110 58 104 66 96 72 88 75 60 82 36 66 28 32z" fill="#d9a90a"/><rect x="12" y="24" width="12" height="12" rx="3" fill="#6b5320" transform="rotate(-18 18 30)"/><circle cx="109" cy="58" r="3" fill="#4a3a16"/></svg>`,
+ei:`<svg viewBox="0 0 120 120"><ellipse cx="60" cy="110" rx="40" ry="5" fill="#000" opacity=".12"/><path d="M60 8C34 8 18 46 18 70a42 40 0 0 0 84 0C102 46 86 8 60 8z" fill="#fbfaf6" stroke="#d9d4c7" stroke-width="2"/><circle cx="60" cy="70" r="22" fill="#f5a316"/><circle cx="60" cy="70" r="22" fill="#ffcf5a" opacity=".5" transform="translate(-4 -4)"/><ellipse cx="52" cy="62" rx="6" ry="4" fill="#fff" opacity=".6"/></svg>`,
+brokkoli:`<svg viewBox="0 0 120 120"><ellipse cx="60" cy="112" rx="34" ry="5" fill="#000" opacity=".12"/><path d="M50 60h20l6 50H44z" fill="#9ccc65"/><path d="M60 62v46" stroke="#7cb342" stroke-width="3"/>${[[34,52,20],[86,52,20],[60,36,24],[44,30,17],[78,30,17],[60,58,18]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#2e7d32"/><circle cx="${x-r*.3}" cy="${y-r*.3}" r="${r*.55}" fill="#43a047"/>`).join('')}</svg>`,
+bete:`<svg viewBox="0 0 120 120"><ellipse cx="60" cy="112" rx="34" ry="5" fill="#000" opacity=".12"/><path d="M56 40C46 20 34 10 22 12c4 14 18 24 32 30zM64 40c8-22 22-32 36-30-4 16-18 26-34 32z" fill="#3f8f3a"/><path d="M58 42 50 14M62 42 72 12" stroke="#b0245f" stroke-width="3"/><path d="M60 38c22 0 34 16 32 36-2 18-16 28-32 30-16-2-30-12-32-30-2-20 10-36 32-36z" fill="#8e1b4f"/><circle cx="60" cy="72" r="22" fill="none" stroke="#c2185b" stroke-width="3" opacity=".7"/><circle cx="60" cy="72" r="12" fill="none" stroke="#c2185b" stroke-width="3" opacity=".7"/><path d="M60 104l2 14" stroke="#8e1b4f" stroke-width="3" stroke-linecap="round"/></svg>`,
+hafer:`<svg viewBox="0 0 120 120"><ellipse cx="60" cy="110" rx="46" ry="5" fill="#000" opacity=".12"/><ellipse cx="60" cy="56" rx="48" ry="12" fill="#e9d6ad"/>${Array.from({length:16},(_,i)=>`<ellipse cx="${22+(i*37)%76}" cy="${50+(i*13)%12}" rx="7" ry="4" fill="#d4b47c" transform="rotate(${i*41} ${22+(i*37)%76} ${50+(i*13)%12})"/>`).join('')}<circle cx="44" cy="52" r="5" fill="#34448c"/><circle cx="70" cy="58" r="5" fill="#34448c"/><circle cx="80" cy="50" r="5" fill="#34448c"/><path d="M12 58c4 30 26 46 48 46s44-16 48-46z" fill="#c25b3a"/><path d="M14 62c4 8 10 14 18 18" stroke="#fff" stroke-width="3" fill="none" opacity=".35" stroke-linecap="round"/></svg>`,
+lachs:`<svg viewBox="0 0 120 120"><ellipse cx="60" cy="100" rx="50" ry="5" fill="#000" opacity=".12"/><path d="M8 62c10-26 50-36 104-22-4 30-38 52-78 50C18 88 6 76 8 62z" fill="#f47c48"/><path d="M8 62c18 14 60 18 100-10-10 28-42 40-74 38C18 88 6 76 8 62z" fill="#e0612e"/>${[30,48,66,84].map(x=>`<path d="M${x} ${42-(x-30)*.12}c-8 12-8 30 0 44" stroke="#ffd9c4" stroke-width="3" fill="none"/>`).join('')}</svg>`};
+const SF=[
+['kiwi','Kiwi','Vitamin-C-Bombe','Vitamin C wird für Kollagen in Sehnen und Bändern gebraucht, die beim Kicken stark belastet werden, außerdem für Immunzellen und die Aufnahme von Pflanzeneisen. Eine grüne Kiwi liefert rund 70 mg, der Tagesbedarf liegt laut DGE bei 110 mg (Männer) bzw. 95 mg (Frauen).','Kiwi enthält Actinidin, ein eiweißspaltendes Enzym. Deshalb wird Quark mit Kiwi nach einer Weile bitter, und Gelatine wird mit frischer Kiwi nicht fest. In einer kleinen Studie schliefen Menschen mit 2 Kiwis vor dem Zubettgehen schneller ein (Lin 2011).','Kiwi erst kurz vor dem Essen zum Quark geben. Die Schale ist essbar und enthält zusätzliche Ballaststoffe.'],
+['beeren','Heidelbeeren','Farbstoff mit Schutzwirkung','Die blauen Anthocyane sind Polyphenole. Sie wirken antioxidativ und greifen in Entzündungs-Signalwege ein. Für bessere Regeneration nach dem Training gibt es Hinweise, aber keine einheitlichen Ergebnisse.','Bei Kulturheidelbeeren steckt der Farbstoff fast nur in der Schale, bei wilden Waldheidelbeeren ist auch das Fruchtfleisch blau. Deshalb enthalten Waldheidelbeeren mehr Anthocyane.','Tiefkühl-Beeren sind günstig, das ganze Jahr verfügbar und behalten ihre Nährstoffe gut.'],
+['banane','Banane','Natürlicher Energieriegel','Ihr Zucker und ihre Stärke gehen schnell ins Blut und stehen den Muskeln als Energie bereit. Das Kalium hilft bei Nervenimpulsen und Muskelkontraktion.','Bananen sind ganz leicht radioaktiv, weil ein winziger Teil ihres Kaliums das natürliche Kalium-40 ist. Das ist völlig harmlos: Dein eigener Körper enthält ebenfalls Kalium-40.','Grünliche Bananen enthalten mehr resistente Stärke (sättigt länger), reife mehr Zucker (ideal kurz vor dem Training).'],
+['ei','Ei','Referenzprotein','Ei liefert alle essenziellen Aminosäuren, das Eigelb dazu Cholin, Vitamin D, B12 und Fette. Ganze Eier regten die Muskelproteinsynthese stärker an als reines Eiklar (van Vliet 2017).','Rohe Eier trinken wie im Boxfilm-Klassiker bringt weniger: Gegartes Eiprotein wird zu ca. 91 % verdaut, rohes nur zu ca. 51 % (Evenepoel 1998).','Eier immer garen, das ist auch wegen Salmonellen sicherer.'],
+['brokkoli','Brokkoli','Schutzschalter-Gemüse','Beim Kauen oder Schneiden entsteht aus Glucoraphanin das Sulforaphan, das körpereigene Schutz- und Entgiftungsenzyme aktiviert. Dazu viel Vitamin C, Vitamin K und Folat.','Brokkoli enthält pro 100 g mehr Vitamin C als eine Orange (ca. 90 mg gegenüber ca. 50 mg).','Kurz dämpfen statt lange kochen: Vitamin C ist hitzeempfindlich und wasserlöslich und landet sonst im Kochwasser.'],
+['bete','Rote Bete','Natürlicher Gefäß-Booster','Nitrat wird von Bakterien im Mund zu Nitrit und im Körper zu Stickstoffmonoxid umgewandelt. Das erweitert die Blutgefäße und kann die Muskeln effizienter mit Sauerstoff arbeiten lassen.','Nach Roter Bete kann der Urin rosa oder rot werden (Beeturie). Das ist harmlos.','Vor dem Training keine antibakterielle Mundspülung benutzen: Die Mundbakterien werden für die Nitrat-Umwandlung gebraucht.'],
+['hafer','Haferflocken','Langzeit-Treibstoff','Die Stärke füllt die Glykogenspeicher, das lösliche Beta-Glucan bremst den Blutzuckeranstieg und senkt laut zugelassener EU-Aussage bei 3 g täglich den Cholesterinspiegel.','Hafer gehört mit rund 13 g Protein pro 100 g zu den proteinreichsten Getreiden.','Overnight Oats am Vorabend vorbereiten, dann ist das Frühstück vor dem Training in 10 Sekunden fertig.'],
+['lachs','Lachs','Omega-3 und Vitamin D','EPA und DHA werden in die Zellmembranen eingebaut und sind Ausgangsstoff für entzündungsregulierende Botenstoffe. Vitamin D ist wichtig für Knochen, Muskeln und Immunsystem.','Die rosa Farbe kommt vom Farbstoff Astaxanthin: Wildlachs nimmt ihn über Krebstiere auf, Zuchtlachs bekommt ihn mit dem Futter.','Im Winter ist Vitamin D in Deutschland oft knapp. Fetter Fisch 1–2× pro Woche hilft, bei Verdacht den Blutwert prüfen lassen.']];
+$('#superfoods').innerHTML=SF.map(f=>`<article class="card"><div class="sf">${ART[f[0]]}<div><h3>${f[1]}</h3><div class="pow">${f[2]}</div></div></div><div class="k">Was es im Körper macht</div><p>${f[3]}</p><div class="k">Fun Fact</div><p>${f[4]}</p><div class="k">Tipp</div><p style="margin:0">${f[5]}</p></article>`).join('');
+const FACTS=[['ca. 650','Skelettmuskeln hat der menschliche Körper.'],['ca. 75 %','eines Muskels besteht aus Wasser. Schon leichte Dehydrierung kostet Kraft.'],['3–4 g','Wasser speichert der Körper mit jedem Gramm Glykogen. Darum wiegst du nach einem Nudelabend morgens mehr, ohne Fett zugelegt zu haben.'],['20–30 %','der Kalorien aus Protein verbraucht der Körper allein für dessen Verdauung (Kohlenhydrate 5–10 %, Fett 0–3 %).'],['ca. 20 %','deines Energieverbrauchs in Ruhe geht an das Gehirn, obwohl es nur rund 2 % des Körpergewichts ausmacht.'],['ca. 5 h','beträgt die durchschnittliche Halbwertszeit von Koffein. Vom Kaffee um 16 Uhr ist um 21 Uhr noch etwa die Hälfte im Blut.'],['24–48 h','bleibt die Muskelproteinsynthese nach einem harten Krafttraining erhöht. Protein über den ganzen Tag zählt, nicht nur der Shake danach.'],['250–300 g','Körperprotein werden täglich ab- und wieder aufgebaut. Dein Körper erneuert sich ständig.'],['ca. 100.000','Mal schlägt dein Herz pro Tag. Ausdauertraining senkt den Ruhepuls, das Herz arbeitet dann effizienter.'],['91 vs. 51 %','Verdaulichkeit von gegartem gegenüber rohem Eiprotein (Evenepoel 1998).']];
+$('#facts').innerHTML=FACTS.map(f=>`<div><b>${f[0]}</b><p>${f[1]}</p></div>`).join('');
+const CO=[['Linsen + Paprika oder Zitrone','Vitamin C wandelt Pflanzeneisen in eine besser aufnehmbare Form um und kann die Aufnahme deutlich erhöhen.'],['Salat + Avocado oder Öl','Carotinoide (z. B. Beta-Carotin) sind fettlöslich. Avocado im Salat steigerte ihre Aufnahme um ein Vielfaches (Unlu 2005).'],['Kurkuma + schwarzer Pfeffer','Piperin aus Pfeffer erhöhte die Bioverfügbarkeit von Curcumin um etwa 2000 % (Shoba 1998).'],['Tomaten + Olivenöl, gegart','Erhitzen und Fett machen das Lycopin aus Tomaten besser verfügbar. Tomatensoße schlägt rohe Tomaten.'],['Gelatine + Vitamin C, 1 h vor dem Training','Erhöhte in einer Studie die Kollagensynthese, wichtig für Sehnen und Bänder (Shaw 2017).'],['Kaffee/Tee zur eisenreichen Mahlzeit','Bremst: Polyphenole hemmen die Aufnahme von Pflanzeneisen. Besser etwa 1 h Abstand halten.'],['Milchprodukte zur eisenreichen Mahlzeit','Bremst ebenfalls: Calcium konkurriert mit Eisen um die Aufnahme.'],['Reis oder Kartoffeln kochen und abkühlen','Beim Abkühlen entsteht resistente Stärke, die wie ein Ballaststoff wirkt und die Darmbakterien füttert.']];
+$('#combos').innerHTML=CO.map(c=>`<tr><td data-l="Kombi"><b>${c[0]}</b></td><td data-l="Was passiert">${c[1]}</td></tr>`).join('');
+const MY=[['Mehr als 30 g Protein pro Mahlzeit kann der Körper nicht verwerten.','Mythos','Eine größere Portion wirkt länger. 100 g Protein führten zu einer größeren und länger anhaltenden Antwort als 25 g (Trommelen 2023).'],['Der Proteinshake muss innerhalb von 30 Minuten nach dem Training getrunken werden.','Mythos','Das „anabole Fenster“ ist viel größer. Entscheidend ist die Tagesmenge (Schoenfeld, Aragon & Krieger 2013).'],['Kohlenhydrate am Abend machen dick.','Mythos','Für das Körpergewicht zählt die Energiebilanz über den Tag und die Woche, nicht die Uhrzeit.'],['Muskelkater zeigt, dass das Training gut war.','Mythos','Muskelkater entsteht vor allem bei ungewohnten und exzentrischen Bewegungen. Er ist kein Maß für Muskelwachstum.'],['Kreatin schadet den Nieren.','Mythos','Bei gesunden Menschen ist das in Studien nicht belegt (Kreider 2017). Bei Nierenerkrankungen vorher ärztlich abklären.'],['Viel Schwitzen heißt viel Fett verbrennen.','Mythos','Schweiß ist Wasser und Salz zur Kühlung. Das verlorene Gewicht kommt mit dem Trinken zurück.'],['Tiefkühlgemüse ist weniger gesund als frisches.','Größtenteils Mythos','Tiefkühlware wird kurz nach der Ernte eingefroren und schneidet bei Vitaminen oft ähnlich gut ab wie frische Ware, die tagelang lagert.'],['Gegartes Eiprotein ist besser verdaulich als rohes.','Fakt','Ca. 91 % gegenüber ca. 51 % (Evenepoel 1998).'],['Schokomilch eignet sich als Erholungsgetränk.','Fakt','Kohlenhydrate plus Protein plus Flüssigkeit; in einer Studie mindestens so gut wie ein Sportgetränk (Karp 2006).']];
+$('#myths').innerHTML=MY.map(m=>`<details class="my"><summary>${m[0]}</summary><p><span class="verd ${m[1]=='Fakt'?'ok':m[1].startsWith('Größ')?'mid':''}">${m[1]}</span>${m[2]}</p></details>`).join('');
+const TC=[['Ernährung',['Protein in jede Mahlzeit einbauen, dann erreichst du die Tagesmenge fast automatisch.','Zweimal pro Woche Meal-Prep: eine große Portion Reis, Hähnchen oder Linsen und Gemüse vorkochen.','Einen Proteinsnack griffbereit haben (Skyr, Hüttenkäse, Thunfisch, Nüsse) für Tage mit wenig Zeit.','Iss „bunt“: Unterschiedliche Farben bei Obst und Gemüse bedeuten unterschiedliche Pflanzenstoffe.','Kiwi nicht lange im Quark stehen lassen, sonst wird er bitter (Actinidin).']],
+['Training',['Vor Sparring oder Wettkampf nichts Neues essen oder ausprobieren, auch keine neuen Supplements.','Leicht verdauliche Kohlenhydrate (Reis, Banane) vor dem Training, Ballaststoffe und viel Fett lieber danach.','Trainingslog führen: Gewichte und Wiederholungen notieren, um Fortschritt (Progression) sicherzustellen.','Schokomilch oder Skyr mit Banane sind günstige Erholungsmahlzeiten.']],
+['Kickboxen',['In heißen Hallen und bei langen Einheiten Salz bzw. Elektrolyte zum Wasser.','Vor und nach dem Training wiegen, um den eigenen Schweißverlust kennenzulernen (Rechner im Tab Kickboxen).','Zwischen zwei Einheiten am Tag schnell Kohlenhydrate auffüllen, das spart Leistung für die zweite Einheit.','Kreatin vor einem Wiegetermin einplanen, es kann 1–2 kg Wasser binden.']],
+['Schlaf & Erholung',['Koffein nach etwa 14 Uhr meiden, wenn du um 22–23 Uhr schlafen willst (Halbwertszeit ca. 5 h).','Schlafzimmer dunkel, ruhig und kühl halten, möglichst feste Schlafenszeiten.','Quark oder Skyr am Abend für die Proteinversorgung über Nacht.','Ingwer im Essen: 2 g täglich verringerten in einer Studie Muskelschmerzen nach dem Training (Black 2010).','Morgens hellgelber Urin ist ein einfacher Hinweis auf gute Flüssigkeitsversorgung.']]];
+$('#tipcols').innerHTML=TC.map(c=>`<div class="panel"><h3>${c[0]}</h3><ul>${c[1].map(t=>`<li>${t}</li>`).join('')}</ul></div>`).join('');
+const TOD=[...FACTS.map(f=>f[0]+' '+f[1]),...SF.map(f=>f[1]+': '+f[4])];
+let ti=Math.floor(Math.random()*TOD.length);
+const showTod=()=>{$('#todTxt').textContent=TOD[ti%TOD.length]};
+$('#todBtn').onclick=()=>{ti++;showTod()};showTod();
+
+/* ---------- Tabs ---------- */
+const views=['essen','tipps','koerper','training','kickboxen','rezepte','supplements','studien'];
+function route(){let h=location.hash.slice(1);if(!views.includes(h))h='essen';views.forEach(v=>$('#v-'+v).hidden=v!==h);document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')=='#'+h));document.querySelectorAll('#tabs a[aria-current]').forEach(a=>a.setAttribute('aria-current','page'));drawBal();drawRound()}
+window.addEventListener('hashchange',route);
+calc();hyd();route();
+}
+</script>
+
+<script>
+if('serviceWorker' in navigator){addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}))}
+</script>
+</body>
+</html>
