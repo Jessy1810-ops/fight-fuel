@@ -45,7 +45,7 @@ a{color:inherit}
 input,select{font:16px Inter,sans-serif;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
 .hero input,.hero select{background:#1f232a;border-color:#3a3f49;color:#fff}
 .seg{display:flex;flex-wrap:wrap;gap:6px}
-.seg button,.chip{font:600 14px Inter,sans-serif;padding:9px 13px;min-height:40px;border-radius:20px;border:1px solid #3a3f49;background:transparent;color:inherit;cursor:pointer}
+.seg button,.chip{flex:0 0 auto;font:600 14px Inter,sans-serif;padding:9px 13px;min-height:40px;border-radius:20px;border:1px solid #3a3f49;background:transparent;color:inherit;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--hi);color:var(--hb);border-color:var(--hi)}
 .chip{border-color:var(--line)}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
@@ -60,8 +60,8 @@ input,select{font:16px Inter,sans-serif;padding:9px 10px;border-radius:8px;borde
 .hero .note{color:#9aa0ab}
 nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 body::before{content:"";position:fixed;top:0;left:0;right:0;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:6}
-nav .wrap{display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px);scrollbar-width:none}
-nav a{white-space:nowrap;text-decoration:none;font:600 15px Inter,sans-serif;padding:9px 13px;border-radius:8px;color:var(--mute)}
+nav .wrap{-webkit-mask-image:linear-gradient(90deg,#000 85%,transparent);mask-image:linear-gradient(90deg,#000 85%,transparent);display:flex;gap:4px;overflow-x:auto;padding:8px max(5vw,16px);scrollbar-width:none}
+nav a{flex:0 0 auto;white-space:nowrap;text-decoration:none;font:600 15px Inter,sans-serif;padding:9px 13px;border-radius:8px;color:var(--mute)}
 nav a[aria-current=page]{background:var(--ink);color:var(--bg)}
 .view[hidden]{display:none}
 .two{display:grid;gap:28px}
@@ -180,7 +180,7 @@ details.my p{margin:8px 0 0;font-size:15px}
 <section class="view band" id="v-essen"><div class="wrap">
  <h2>Was Lebensmittel mit deinem Körper machen</h2>
  <div class="two">
-  <div><p>Jedes Lebensmittel liefert Energie (kcal), Makronährstoffe und Mikronährstoffe. Für Muskelaufbau zählt vor allem die <b>Proteinmenge und -qualität</b> (essenzielle Aminosäuren, besonders Leucin), für Kickboxen die <b>Kohlenhydrate</b>, die als Glykogen in Muskel und Leber gespeichert werden. Die Rangliste rechts zeigt, wie viel Protein du pro 100 kcal bekommst: je weiter oben, desto „proteindichter“.</p>
+  <div><p>Jedes Lebensmittel liefert Energie (kcal), Makronährstoffe und Mikronährstoffe. Für Muskelaufbau zählt vor allem die <b>Proteinmenge und -qualität</b> (essenzielle Aminosäuren, besonders Leucin), für Kickboxen die <b>Kohlenhydrate</b>, die als Glykogen in Muskel und Leber gespeichert werden. Die Rangliste zeigt, wie viel Protein du pro 100 kcal bekommst: je weiter oben, desto „proteindichter“.</p>
   <p class="note">Alle Nährwerte: ca. pro 100 g Rohgewicht, Kohlenhydrate ohne Ballaststoffe (wie auf deutschen Etiketten). Einzelne Produkte weichen ab, maßgeblich ist die Packung.</p>
   <div class="tools"><input id="q" type="search" placeholder="Suchen, z. B. Hafer" aria-label="Lebensmittel suchen" style="flex:1 1 180px"><select id="sort" aria-label="Sortieren"><option value="pd">Protein pro 100 kcal</option><option value="p">Protein pro 100 g</option><option value="c">Kohlenhydrate pro 100 g</option><option value="kcal">kcal pro 100 g</option></select></div>
   <div class="tools" id="cats"></div></div>
@@ -653,7 +653,7 @@ $('#todBtn').onclick=()=>{ti++;showTod()};showTod();
 
 /* ---------- Tabs ---------- */
 const views=['essen','tipps','koerper','training','kickboxen','rezepte','supplements','studien'];
-function route(){let h=location.hash.slice(1);if(!views.includes(h))h='essen';views.forEach(v=>$('#v-'+v).hidden=v!==h);document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')=='#'+h));document.querySelectorAll('#tabs a[aria-current]').forEach(a=>a.setAttribute('aria-current','page'));drawBal();drawRound()}
+function route(){let h=location.hash.slice(1);if(!views.includes(h))h='essen';views.forEach(v=>$('#v-'+v).hidden=v!==h);document.querySelectorAll('#tabs a').forEach(a=>a.toggleAttribute('aria-current',a.getAttribute('href')=='#'+h));document.querySelectorAll('#tabs a[aria-current]').forEach(a=>{a.setAttribute('aria-current','page');const w=$('#tabs');w.scrollTo({left:a.offsetLeft-w.clientWidth/2+a.offsetWidth/2,behavior:'smooth'})});drawBal();drawRound()}
 window.addEventListener('hashchange',route);
 calc();hyd();route();
 }
