@@ -168,6 +168,16 @@ textarea{font:16px Inter,sans-serif;padding:9px 10px;border-radius:8px;border:1p
 .hvl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
 .hvr{display:flex;flex-direction:column;align-items:flex-end;text-align:right;white-space:nowrap}
 .hvr b{font:800 24px/1.1 "Barlow Condensed",sans-serif}
+.bkgrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(min(100%,230px),1fr))}
+.bk{display:flex;flex-direction:column;gap:6px;text-align:left;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:15px Inter,sans-serif;cursor:pointer;border-left:6px solid var(--p)}
+.bk:hover,.bk:focus-visible{border-color:var(--ink);border-left-color:var(--p)}
+.bkh{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.bkh b{font:800 30px/1 "Barlow Condensed",sans-serif}
+.bkn{font-weight:600}
+.bks{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;align-items:center}
+.bks i,.bkl{display:inline-block;width:14px;height:14px;border-radius:4px;background:color-mix(in srgb,var(--p) 45%,var(--bg))}
+.bks i.sh,.bkl.sh{background:var(--p)}.bks i.sd,.bkl.sd{background:var(--c)}.bks i.sk,.bkl.sk{background:var(--f)}
+.bkl{vertical-align:-2px;margin-right:4px}
 details.all{margin-top:18px}details.all summary{cursor:pointer;font-weight:600;padding:8px 0}
 .wtag.dl{background:color-mix(in srgb,var(--c) 35%,var(--bg))}
 .tkit{margin:12px 0;padding:14px}
@@ -807,9 +817,23 @@ function sumTxt(s){if(s.type=='kraft')return s.items.map(it=>`<div><b>${esc(exNa
 function blockNote(b){const L=DB.ses.filter(s=>s.block==b&&s.type=='kraft').sort((a,c)=>a.date.localeCompare(c.date)||(a.t||0)-(c.t||0));const order=[],map={};
  L.forEach(s=>s.items.forEach(it=>{if(!map[it.ex]){map[it.ex]={name:exName(it),lines:[]};order.push(it.ex)}it.lines.forEach(l=>map[it.ex].lines.push(lineTxt(l)+(s.woche||s.schwer?`  (${[wkLabel(s.woche),s.schwer?'schwer':''].filter(Boolean).join(', ')})`:'')))}));
  return `Trainingsblock ${b}\n\n`+order.map(id=>map[id].name+'\n'+map[id].lines.map(t=>'- '+t).join('\n')).join('\n\n')}
+let histBlock=null;
+function blockCards(S,B){const d2=iso=>iso.slice(8,10)+'.'+iso.slice(5,7)+'.';
+ return `<p class="note" style="margin:0 0 12px">${B.length} Blöcke · neuester zuerst. Antippen zeigt die einzelnen Tage.</p><div class="bkgrid">${B.map((b,i)=>{const L=S.filter(s=>s.block==b).slice().reverse(),kr=L.filter(s=>s.type=='kraft'),kb=L.length-kr.length;
+  const W=[];L.forEach(s=>{const w=wkLabel(s.woche);if(w&&!W.includes(w))W.push(w)});const hv=kr.some(s=>s.schwer),dl=L.some(s=>isDel(s.woche));
+  return `<button type="button" class="bk" data-act="hb-open" data-b="${esc(b)}"><span class="bkh"><b>Block ${esc(b)}</b>${i==0?'<span class="wtag">aktuell</span>':''}</span>
+  <span class="note">${d2(L[0].date)} – ${d2(L[L.length-1].date)}${L[L.length-1].date.slice(0,4)!=L[0].date.slice(0,4)?'':' '+L[0].date.slice(0,4)}</span>
+  <span class="bkn">${kr.length} × Kraft${kb?` · ${kb} × Kickboxen`:''}</span>
+  ${W.length?`<span class="note">${esc(W.map(w=>w.replace('Woche ','W')).join(' · '))}</span>`:''}
+  <span class="bks">${L.map(s=>`<i class="${s.type=='kickbox'?'sk':isDel(s.woche)?'sd':s.schwer?'sh':'sr'}" title="${dLabel(s.date)}"></i>`).join('')}</span>
+  ${hv||dl?`<span>${hv?'<span class="wtag hv">schwere Woche</span>':''}${dl?'<span class="wtag dl">Deload</span>':''}</span>`:''}</button>`}).join('')}</div>
+  <div class="lg" style="margin-top:12px"><span><i class="bkl sr"></i> Kraft</span><span><i class="bkl sh"></i> Schwere Woche</span><span><i class="bkl sd"></i> Deload</span><span><i class="bkl sk"></i> Kickboxen</span></div>`}
 function vHist(){if(!DB.ses.length)return '<p>Noch keine Einheiten gespeichert. Starte unter „Eintragen“ oder übernimm eine alte Notiz unter „Daten“.</p>';
- const S=sorted(),B=[];S.forEach(s=>{if(!B.includes(s.block))B.push(s.block)});
- return B.map(b=>{const L=S.filter(s=>s.block==b);return `<div class="tkblock"><div class="tkith"><h3>Block ${esc(b)} <span class="note">(${L.length} Einheiten)</span></h3><button type="button" class="chip" data-act="note" data-b="${esc(b)}">${pend=='note:'+b?'Notiz schließen':'Als Notiz anzeigen'}</button></div>
+ const S=sorted(),B0=[];S.forEach(s=>{if(!B0.includes(s.block))B0.push(s.block)});
+ if(histBlock!=null&&!B0.includes(histBlock))histBlock=null;
+ if(B0.length>1&&histBlock==null)return blockCards(S,B0);
+ const B=histBlock!=null?[histBlock]:B0;
+ return (B0.length>1?`<button type="button" class="btn" data-act="hb-back" style="margin-bottom:14px">← Alle Blöcke</button>`:'')+B.map(b=>{const L=S.filter(s=>s.block==b);return `<div class="tkblock"><div class="tkith"><h3>Block ${esc(b)} <span class="note">(${L.length} Einheiten)</span></h3><button type="button" class="chip" data-act="note" data-b="${esc(b)}">${pend=='note:'+b?'Notiz schließen':'Als Notiz anzeigen'}</button></div>
  ${pend=='note:'+b?`<textarea class="tknotebox" rows="10" readonly id="noteBox">${esc(blockNote(b))}</textarea><div class="tools"><button type="button" class="btn" data-act="copy">Text kopieren</button><span class="note" id="copyMsg"></span></div>`:''}
  ${L.map(s=>`<div class="tkses"><div><span class="tag" style="background:color-mix(in srgb,${s.type=='kraft'?'var(--p)':'var(--f)'} 22%,var(--bg))">${s.type=='kraft'?'Kraft':'Kickboxen'}</span> <b>${dLabel(s.date)}</b>${wkTag(s.woche)}${s.schwer?'<span class="wtag hv">Schwer · bis Versagen</span>':''}<div class="tksum">${sumTxt(s)}</div>${s.note?`<div class="note">${esc(s.note)}</div>`:''}</div>
  <div class="tkact">${pend=='del:'+s.id?`<button type="button" class="btn danger" data-act="del-yes" data-id="${esc(s.id)}">Löschen</button><button type="button" class="btn" data-act="cancel">Abbrechen</button>`:`<button type="button" class="btn" data-act="edit" data-id="${esc(s.id)}">Bearbeiten</button><button type="button" class="btn" data-act="del" data-id="${esc(s.id)}">Löschen</button>`}</div></div>`).join('')}</div>`}).join('')}
@@ -913,7 +937,9 @@ $('#tk').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(
  if(a=='copy'){const t=$('#noteBox');const m=$('#copyMsg');try{navigator.clipboard.writeText(t.value).then(()=>{m.textContent='Kopiert.'},()=>{t.focus();t.select();m.textContent='Text ist markiert, bitte manuell kopieren.'})}catch(err){t.focus();t.select();m.textContent='Text ist markiert, bitte manuell kopieren.'}return}
  tmsg='';
  switch(a){
- case 'sub':tsub=b.dataset.s;pend='';break;
+ case 'sub':tsub=b.dataset.s;pend='';if(tsub=='hist')histBlock=null;break;
+ case 'hb-open':histBlock=b.dataset.b;pend='';setTimeout(()=>scrollTo({top:$('#tkSub').getBoundingClientRect().top+scrollY-70,behavior:'smooth'}),30);break;
+ case 'hb-back':histBlock=null;pend='';break;
  case 'start':DB.draft=newDraft(b.dataset.t);break;
  case 'add-it':{const v=$('#tkPick').value;if(!v){tmsg='Bitte zuerst eine Übung auswählen.';break}const last=(d.schwer&&lastFor(v,d.id,'heavy'))||lastFor(v,d.id,'nodel')||lastFor(v,d.id),mw=last?maxW(last.lines):-1;d.items.push({ex:v,name:exById(v).name,lines:[{ws:mw>=0?kgTxt(mw):'',rs:'',note:''}]});break}
  case 'rm-it':d.items.splice(i,1);break;
