@@ -1088,11 +1088,18 @@ const saveDays=()=>{try{localStorage.setItem(DK,JSON.stringify(DAYS))}catch(e){}
 let hDate=today();
 const dayRec=d=>DAYS[d]||(DAYS[d]={steps:'',sleep:'',sq:'',plan:[]});
 const KBMET={Technik:[5.3,'Kampfsport, langsames Tempo'],Sandsack:[5.5,'Boxen am Sandsack']};
-function sesMet(x){if(x.type=='kraft')return x.schwer?[6,'Krafttraining, intensiv']:[3.5,'Krafttraining, moderat'];return KBMET[x.art]||[10.3,'Kampfsport, moderates Tempo (u. a. Kickboxen)']}
+function heavyWeek(){const h=sorted().find(x=>x.type=='kraft'&&x.schwer&&/^\d+$/.test(String(x.woche||'').trim()));return h?+String(h.woche).trim():null}
+function kraftMet(woche,schwer){const N=heavyWeek()||4,w=String(woche||'').trim(),n=parseInt(w,10);
+ if(schwer)return [6,'Krafttraining, intensiv (schwere Woche)'];
+ if(isDel(w))return [3.5,'Deload: Krafttraining, moderat'];
+ if(!isFinite(n))return [3.5,'Krafttraining, moderat'];
+ if(n>=N)return [6,`Woche ${n}: Krafttraining, intensiv`];
+ const m=Math.round((3.5+(n-1)/(N-1)*2.5)*10)/10;return [m,`Woche ${n} von ${N}: abgestuft zwischen moderat (3,5) und intensiv (6,0)`]}
+function sesMet(x){if(x.type=='kraft')return kraftMet(x.woche,x.schwer);return KBMET[x.art]||[10.3,'Kampfsport, moderates Tempo (u. a. Kickboxen)']}
 function prof(){return {kg:Math.min(160,Math.max(40,+$('#kg').value||78)),cm:+$('#cm').value||180,age:+$('#age').value||27,sex:$('#sex').value,goal:st.goal}}
 function dayLoad(d){const rec=DAYS[d]||{plan:[]},L=DB.ses.filter(s=>s.date==d),out=[];
- L.forEach(s=>out.push({src:'log',type:s.type,schwer:!!s.schwer,art:s.kb&&s.kb.art,dauer:+(s.type=='kraft'?s.dauer:s.kb&&s.kb.dauer)||0,assumed:!(+(s.type=='kraft'?s.dauer:s.kb&&s.kb.dauer))}));
- (rec.plan||[]).forEach((p,i)=>{if(!L.some(s=>s.type==p.type))out.push({src:'plan',i,type:p.type,schwer:!!p.schwer,art:p.art,dauer:+p.dauer||0})});
+ L.forEach(s=>out.push({src:'log',type:s.type,woche:s.woche,schwer:!!s.schwer,art:s.kb&&s.kb.art,dauer:+(s.type=='kraft'?s.dauer:s.kb&&s.kb.dauer)||0,assumed:!(+(s.type=='kraft'?s.dauer:s.kb&&s.kb.dauer))}));
+ (rec.plan||[]).forEach((p,i)=>{if(!L.some(s=>s.type==p.type))out.push({src:'plan',i,type:p.type,woche:p.woche,schwer:!!p.schwer&&!p.woche,art:p.art,dauer:+p.dauer||0})});
  out.forEach(x=>{if(!x.dauer){x.dauer=x.type=='kraft'?75:60;x.assumed=true}});return out}
 const avgSteps=d=>{const v=Object.keys(DAYS).filter(k=>k<d&&+DAYS[k].steps>0).sort().slice(-7).map(k=>+DAYS[k].steps);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null};
 function carbBand(min,hi){
@@ -1106,7 +1113,7 @@ function dayTarget(d){const P=prof(),rec=DAYS[d]||{},bmr=10*P.kg+6.25*P.cm-5*P.a
  const L=dayLoad(d),tr=L.map(x=>{const m=sesMet(x);return {...x,met:m[0],metN:m[1],kcal:(m[0]-1)*P.kg*x.dauer/60}}),trK=tr.reduce((a,x)=>a+x.kcal,0);
  const maint=base+stepK+trK,sleep=+String(rec.sleep||'').replace(',','.')||null;
  let adj={aufbau:.10,halten:0,def:-.15}[P.goal],soft=false;if(P.goal=='def'&&sleep!=null&&sleep<6){adj=-.075;soft=true}
- const kcal=Math.round(maint*(1+adj)/10)*10,min=tr.reduce((a,x)=>a+x.dauer,0),hi=tr.some(x=>x.met>=6),band=carbBand(min,hi);
+ const kcal=Math.round(maint*(1+adj)/10)*10,min=tr.reduce((a,x)=>a+x.dauer,0),hi=tr.some(x=>x.met>=5),band=carbBand(min,hi);
  const prot=Math.round(P.kg*PRO[P.goal]);let C=Math.round(P.kg*band.g),F=Math.round((kcal-prot*4-C*4)/9),note='';
  if(F*9<kcal*.2){F=Math.round(kcal*.2/9);C=Math.max(0,Math.round((kcal-prot*4-F*9)/4));note=`Damit Fett bei mindestens 20 % der Energie bleibt, liegen die Kohlenhydrate heute bei ${fmt(C/P.kg,1)} g/kg statt ${fmt(band.g,1)} g/kg.`}
  else if(F*9>kcal*.35){F=Math.round(kcal*.35/9);C=Math.round((kcal-prot*4-F*9)/4);note=`Fett ist auf 35 % der Energie begrenzt, die übrigen Kalorien gehen in Kohlenhydrate (${fmt(C/P.kg,1)} g/kg).`}
@@ -1148,8 +1155,9 @@ function renderHeute(){const d=hDate,r=dayRec(d),L=dayLoad(d),av=avgSteps(d);
    <div class="note" style="margin-top:10px">Schlafqualität</div><div class="qchips">${[1,2,3,4,5].map(q=>`<button type="button" class="chip" data-h="sq" data-v="${q}" aria-pressed="${+r.sq==q}">${QL[q]}</button>`).join('')}</div></div>
   <div class="panel tkx" style="margin-top:14px"><h3>Training an diesem Tag</h3>
    ${L.filter(x=>x.src=='log').map(x=>`<div class="hses"><span><b>${x.type=='kraft'?'Kraft':'Kickboxen · '+esc(x.art||'')}</b>${x.schwer?' <span class="wtag hv">schwer</span>':''} <span class="note">${x.dauer} min${x.assumed?' (angenommen)':''} · aus dem Training-Log</span></span><span></span></div>`).join('')}
-   ${(r.plan||[]).map((p,i)=>`<div class="hplan">${p.type=='kraft'?`<label>Kraft (geplant)<select data-hp="schwer" data-i="${i}"><option value="0"${p.schwer?'':' selected'}>normale Woche</option><option value="1"${p.schwer?' selected':''}>schwere Woche</option></select></label>`:`<label>Kickboxen (geplant)<select data-hp="art" data-i="${i}">${KBART.map(a=>`<option${a==p.art?' selected':''}>${a}</option>`).join('')}</select></label>`}<label>Dauer (min)<input data-hp="dauer" data-i="${i}" inputmode="numeric" value="${esc(p.dauer)}"></label><button type="button" class="x" data-h="rm" data-i="${i}" aria-label="Plan entfernen">×</button></div>${DB.ses.some(s=>s.date==d&&s.type==p.type)?'<p class="note" style="margin:0">Ersetzt durch den Eintrag im Training-Log.</p>':''}`).join('')}
+   ${(r.plan||[]).map((p,i)=>`<div class="hplan">${p.type=='kraft'?`<label>Kraft (geplant)<select data-hp="woche" data-i="${i}">${['1','2','3','4','5','6','Deload'].map(w=>`<option value="${w}"${String(p.woche||'')==w?' selected':''}>${w=='Deload'?'Deload':'Woche '+w}${/^\d$/.test(w)&&+w==(heavyWeek()||4)?' (schwer)':''}</option>`).join('')}</select></label>`:`<label>Kickboxen (geplant)<select data-hp="art" data-i="${i}">${KBART.map(a=>`<option${a==p.art?' selected':''}>${a}</option>`).join('')}</select></label>`}<label>Dauer (min)<input data-hp="dauer" data-i="${i}" inputmode="numeric" value="${esc(p.dauer)}"></label><button type="button" class="x" data-h="rm" data-i="${i}" aria-label="Plan entfernen">×</button></div>${DB.ses.some(s=>s.date==d&&s.type==p.type)?'<p class="note" style="margin:0">Ersetzt durch den Eintrag im Training-Log.</p>':''}`).join('')}
    ${!L.length&&!(r.plan||[]).length?'<p class="note">Kein Training eingetragen oder geplant. Das zählt als Ruhetag.</p>':''}
+   <p class="note" style="margin:10px 0 0">Krafttraining wird je Woche abgestuft: Woche 1 zählt als moderat, deine schwere Woche (${heavyWeek()?"Woche "+heavyWeek()+", aus deinem Training-Log":"Woche 4, bis du eine schwere Woche markierst"}) als intensiv, die Wochen dazwischen liegen dazwischen.</p>
    <div class="tools" style="margin-bottom:0"><button type="button" class="chip" data-h="add" data-t="kraft">+ Kraft geplant</button><button type="button" class="chip" data-h="add" data-t="kickbox">+ Kickboxen geplant</button></div></div>
  </div><div class="hres" id="hRes"></div></div>
  <h3 style="margin-top:28px">Letzte 7 Tage</h3><div class="scroll"><table class="t" id="h7"></table></div>`;
@@ -1162,7 +1170,7 @@ function renderHeuteRes(){const d=hDate,t=dayTarget(d),P=t.P,tot=t.prot*4+t.C*4+
   <tr><td>Grundumsatz (Mifflin-St Jeor)</td><td>${fmt(Math.round(t.bmr))} kcal</td></tr>
   <tr><td>Alltag ohne Training (× 1,4, entspricht etwa 5.000 Schritten)</td><td>+${fmt(Math.round(t.base-t.bmr))} kcal</td></tr>
   <tr><td>Schritte: ${fmt(t.steps)}${t.stepsIn==null?(avgSteps(d)?' (Ø der letzten Tage)':' (nicht eingetragen, 5.000 angenommen)'):''}<br><span class="note">(Schritte − 5.000) × ${fmt(P.kg)} kg ÷ 3.000. Grundlage: ca. 100 Schritte/min ≈ 3 MET (Tudor-Locke 2019)</span></td><td>${t.stepK>=0?'+':'−'}${fmt(Math.abs(Math.round(t.stepK)))} kcal</td></tr>
-  ${t.tr.map(x=>`<tr><td>${x.type=='kraft'?'Kraft'+(x.schwer?' (schwere Woche)':''):'Kickboxen · '+esc(x.art||'')}, ${x.dauer} min${x.assumed?' (Dauer angenommen)':''}<br><span class="note">(${fmt(x.met,1)} MET − 1) × ${fmt(P.kg)} kg × ${fmt(x.dauer/60,2)} h · ${esc(x.metN)} (Ainsworth 2011)</span></td><td>+${fmt(Math.round(x.kcal))} kcal</td></tr>`).join('')||'<tr><td>Training</td><td>+0 kcal</td></tr>'}
+  ${t.tr.map(x=>`<tr><td>${x.type=='kraft'?'Kraft'+(x.woche?' · '+esc(wkLabel(x.woche)):'')+(x.schwer?' (schwer)':''):'Kickboxen · '+esc(x.art||'')}, ${x.dauer} min${x.assumed?' (Dauer angenommen)':''}<br><span class="note">(${fmt(x.met,1)} MET − 1) × ${fmt(P.kg)} kg × ${fmt(x.dauer/60,2)} h · ${esc(x.metN)} (Ainsworth 2011)</span></td><td>+${fmt(Math.round(x.kcal))} kcal</td></tr>`).join('')||'<tr><td>Training</td><td>+0 kcal</td></tr>'}
   <tr><td>Ziel „${{aufbau:'Aufbau',halten:'Halten',def:'Definieren'}[P.goal]}“${t.soft?' (wegen kurzer Nacht abgeschwächt)':''}</td><td>${t.adj?pct(t.adj):'±0 %'}</td></tr>
   <tr class="sum"><td>Tagesziel</td><td>${fmt(t.kcal)} kcal</td></tr></tbody></table></div>
  <div class="panel" style="margin-top:16px"><h3>Kohlenhydrate: ${fmt(t.C/P.kg,1)} g/kg = ${t.C} g</h3>
@@ -1181,7 +1189,7 @@ $('#heuteBox').addEventListener('click',e=>{const b=e.target.closest('[data-h]')
  if(a=='hc-sync'){hcSync(hDate,false);return}
  if(a=='hc-open'){NAT&&NAT.openHealthConnect();return}
  if(a=='sq'){r.sq=+r.sq==+b.dataset.v?'':b.dataset.v}
- if(a=='add'){r.plan=r.plan||[];r.plan.push(b.dataset.t=='kraft'?{type:'kraft',schwer:false,dauer:'75'}:{type:'kickbox',art:'Sparring',dauer:'60'})}
+ if(a=='add'){r.plan=r.plan||[];const lb=sorted()[0];let sw=suggestWeek(hDate,lb?lb.block:'1')||'1';if(!/^(\d|Deload)$/i.test(sw))sw='1';r.plan.push(b.dataset.t=='kraft'?{type:'kraft',woche:sw,dauer:'75'}:{type:'kickbox',art:'Sparring',dauer:'60'})}
  if(a=='rm'){r.plan.splice(+b.dataset.i,1)}
  saveDays();renderHeute()});
 $('#heuteBox').addEventListener('input',e=>{const t=e.target,r=dayRec(hDate);
