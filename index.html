@@ -234,15 +234,40 @@ details.all{margin-top:18px}details.all summary{cursor:pointer;font-weight:600;p
 .tknotebox{margin-top:8px;font:14px/1.5 ui-monospace,Menlo,monospace}
 .lg{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px;margin:6px 0}
 @media(max-width:600px){.ovr{grid-template-columns:minmax(0,1fr) auto}.ovr .tr{grid-column:1/-1;grid-row:2}.tkrow4{grid-template-columns:repeat(2,minmax(0,1fr))}.tkln{grid-template-columns:5em minmax(0,1fr) 44px}.tkln .tknote{grid-column:1/3}.tkrow3{grid-template-columns:repeat(2,minmax(0,1fr))}.tkses{grid-template-columns:1fr}}
+.hgrid2{display:grid;gap:18px}
+@media(min-width:900px){.hgrid2{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}}
+.hrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.qchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.qchips .chip{min-height:38px;padding:6px 11px}
+.hday{display:flex;align-items:center;gap:8px;margin-bottom:14px}
+.hday b{font:800 26px/1 "Barlow Condensed",sans-serif;flex:1}
+.hses{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:15px}
+.hplan{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:8px;align-items:end;padding:10px 0;border-top:1px solid var(--line)}
+.hres .figs{margin-bottom:10px}
+.hres .fg span{color:var(--mute)}
+.calc-t td{padding:7px 4px;border-bottom:1px solid var(--line);font-size:15px;vertical-align:top}
+.calc-t td:last-child{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.calc-t tr.sum td{font-weight:700;border-top:2px solid var(--ink);border-bottom:0}
+.hint{padding:12px 14px;border-radius:10px;margin:8px 0;font-size:15px;background:var(--panel)}
+.hint.warn{background:color-mix(in srgb,var(--c) 22%,var(--bg))}
+.hint.ok{background:color-mix(in srgb,var(--g) 16%,var(--bg))}
+.hint small{display:block;color:var(--mute);margin-top:4px;font-size:13px}
+.band-sc{display:flex;height:14px;border-radius:7px;overflow:hidden;margin:8px 0 2px}
+.band-sc i{flex:1;border-right:2px solid var(--bg)}
+.v2tag{font:700 12px Inter,sans-serif;color:#fff;background:var(--f);padding:3px 7px;border-radius:8px;vertical-align:4px;letter-spacing:0}
 </style>
 </head>
 <body>
 <header class="top"><div class="topin"><b class="brand">Fight Fuel</b><span class="area" id="areaName">Training</span></div><nav class="subnav" id="subnav" aria-label="Unterbereiche"></nav></header>
 
+<section class="view band" id="v-heute" hidden><div class="wrap" id="heuteBox"></div></section>
+
 <section class="view band hero" id="v-rechner" hidden>
  <div class="wrap">
-  <h2 style="font-size:clamp(34px,5vw,48px)">Dein Tagesbedarf</h2>
-  <p class="lead">Kalorien und Makros aus deinen Werten, dazu die Verteilung des Proteins über den Tag. Deine Eingaben bleiben gespeichert.</p>
+  <h2 style="font-size:clamp(34px,5vw,48px)">Grobe Orientierung</h2>
+  <p class="lead">Eine Pauschale für einen typischen Tag: Grundumsatz mal festem Aktivitätsfaktor, ohne deine echten Schritte und dein tatsächliches Training.</p>
+  <a href="#heute" style="display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;text-decoration:none;color:#14161b;background:#ffbf3d;border-radius:12px;padding:12px 16px;margin:14px 0 4px;max-width:760px;font-weight:600"><span>Dein genaues Tagesziel mit Schritten, Schlaf und Training steht unter <b>Heute</b>.</span><span style="white-space:nowrap">Zu „Heute“ →</span></a>
+  <p class="note" style="margin-top:8px">Deine Angaben hier (Gewicht, Größe, Alter, Geschlecht, Ziel) nutzt auch „Heute“. Sie bleiben gespeichert.</p>
   <div class="hgrid">
    <form class="calc" id="calc" onsubmit="return false">
     <label>Körpergewicht (kg)<input id="kg" type="number" inputmode="decimal" min="40" max="160" value="78"></label>
@@ -264,7 +289,7 @@ details.all{margin-top:18px}details.all summary{cursor:pointer;font-weight:600;p
    </form>
    <div>
     <div class="figs">
-     <div class="fg" style="border-color:#9aa0ab"><b id="oK">–</b><span>kcal / Tag</span></div>
+     <div class="fg" style="border-color:#9aa0ab"><b id="oK">–</b><span>kcal / Tag (grob)</span></div>
      <div class="fg" style="border-color:#ff5c70"><b id="oP">–</b><span>Protein</span></div>
      <div class="fg" style="border-color:#ffbf3d"><b id="oC">–</b><span>Kohlenhydrate</span></div>
      <div class="fg" style="border-color:#72a5ff"><b id="oF">–</b><span>Fett</span></div>
@@ -288,7 +313,7 @@ details.all{margin-top:18px}details.all summary{cursor:pointer;font-weight:600;p
  <p class="note" id="tkWarn" style="margin-top:18px"></p>
 </div></section>
 
-<section class="view band" id="v-mehr" hidden><div class="wrap tkx" id="mehr">
+<section class="view band" id="v-mehr" hidden><div class="wrap tkx" id="mehrBox">
  <h2>Daten und Sicherung</h2>
  <div id="mehrBody"></div>
  <div class="panel" style="margin-top:24px"><h3>Über die App</h3><p style="font-size:15px;margin:0">Fight Fuel speichert alles nur auf diesem Gerät. Informationen zu Bildungszwecken, ersetzt keine ärztliche oder ernährungsfachliche Beratung. Nährwerte sind gerundete Durchschnittswerte.</p></div>
@@ -410,7 +435,7 @@ details.all{margin-top:18px}details.all summary{cursor:pointer;font-weight:600;p
 </main>
 
 <div class="timer" id="timer" hidden></div>
-<nav class="bot" id="botnav" aria-label="Hauptbereiche"><a href="#tracker" data-area="training"><svg viewBox="0 0 24 24"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/></svg>Training</a><a href="#rechner" data-area="ernaehrung"><svg viewBox="0 0 24 24"><path d="M12 7c-3-3-8-1-8 4 0 5 4 10 8 10s8-5 8-10c0-5-5-7-8-4z"/><path d="M12 7c0-2 1-4 3-4"/></svg>Ernährung</a><a href="#tipps" data-area="wissen"><svg viewBox="0 0 24 24"><path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/></svg>Wissen</a><a href="#mehr" data-area="mehr"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Mehr</a></nav>
+<nav class="bot" id="botnav" aria-label="Hauptbereiche"><a href="#tracker" data-area="training"><svg viewBox="0 0 24 24"><path d="M6 7v10M3 9v6M18 7v10M21 9v6M6 12h12"/></svg>Training</a><a href="#heute" data-area="ernaehrung"><svg viewBox="0 0 24 24"><path d="M12 7c-3-3-8-1-8 4 0 5 4 10 8 10s8-5 8-10c0-5-5-7-8-4z"/><path d="M12 7c0-2 1-4 3-4"/></svg>Ernährung</a><a href="#tipps" data-area="wissen"><svg viewBox="0 0 24 24"><path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4zM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6z"/></svg>Wissen</a><a href="#mehr" data-area="mehr"><svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>Mehr</a></nav>
 
 <script>
 {
@@ -728,6 +753,11 @@ const ST=[
 ['Regeneration','Karp JR et al.','2006','Int J Sport Nutr Exerc Metab','Schokomilch als Erholungsgetränk zwischen zwei Ausdauerbelastungen war mindestens so wirksam wie ein Sportgetränk.','Günstige Alternative zum Shake.','Karp chocolate milk post-exercise recovery aid'],
 ['Lebensmittel','Unlu NZ et al.','2005','J Nutr','Avocado im Salat erhöhte die Aufnahme von Carotinoiden aus dem Gemüse um ein Vielfaches.','Etwas Fett zum Salat.','Unlu carotenoid absorption avocado salad salsa'],
 ['Lebensmittel','Shoba G et al.','1998','Planta Med','Piperin aus schwarzem Pfeffer erhöhte die Bioverfügbarkeit von Curcumin beim Menschen um etwa 2000 %.','Kurkuma immer mit Pfeffer.','Shoba piperine curcumin bioavailability'],
+['Lebensmittel','Ainsworth BE et al.','2011','Med Sci Sports Exerc','Compendium of Physical Activities: MET-Werte für hunderte Tätigkeiten, z. B. Krafttraining moderat ca. 3,5 MET, intensiv ca. 6 MET; Kampfsport langsames Tempo ca. 5,3 MET, moderates Tempo (u. a. Kickboxen) ca. 10,3 MET; Sandsack ca. 5,5 MET.','Grundlage für die Trainingskalorien im Bereich „Heute“.','Ainsworth 2011 Compendium of Physical Activities second update'],
+['Lebensmittel','Tudor-Locke C et al.','2019','Int J Behav Nutr Phys Act','CADENCE-Adults: Eine Gehfrequenz von etwa 100 Schritten pro Minute entspricht ungefähr 3 MET (moderate Intensität).','Grundlage für die Schritt-Kalorien im Bereich „Heute“.','Tudor-Locke walking cadence intensity 21-40 year olds CADENCE-adults'],
+['Regeneration','Al Khatib HK et al.','2017','Eur J Clin Nutr','Meta-Analyse: Nach teilweisem Schlafentzug aßen Menschen im Mittel rund 385 kcal pro Tag mehr, ohne mehr zu verbrauchen.','Nach kurzen Nächten Heißhunger einplanen.','Al Khatib partial sleep deprivation energy balance meta-analysis'],
+['Regeneration','Nedeltcheva AV et al.','2010','Ann Intern Med','Im Kaloriendefizit verloren Teilnehmende mit 5,5 h Schlaf deutlich weniger Fett und mehr fettfreie Masse als mit 8,5 h Schlaf.','In der Diät ist Schlaf besonders wichtig.','Nedeltcheva insufficient sleep undermines dietary efforts adiposity'],
+['Regeneration','Watson NF et al.','2015','Sleep','Konsens der US-Schlafmedizin: Erwachsene sollten regelmäßig mindestens 7 Stunden pro Nacht schlafen.','Schlafziel: 7 Stunden oder mehr.','Watson recommended amount of sleep for a healthy adult consensus 2015'],
 ['Kampfsport','Reale R, Slater G, Burke LM','2017','Int J Sports Physiol Perform','Übersicht zu akutem Gewichtmachen im Kampfsport: Methoden, Risiken und Strategien, um Leistung nach dem Wiegen zu erhalten.','Gewicht langsam machen, akute Verluste klein halten.','Reale acute weight loss strategies combat sports'],
 ['Kampfsport','Sawka MN et al.','2007','Med Sci Sports Exerc','ACSM-Positionspapier Flüssigkeit: Körpergewichtsverlust durch Schwitzen unter 2 % halten, um Leistungseinbußen zu vermeiden.','Vor/nach dem Training wiegen.','Sawka ACSM position stand exercise and fluid replacement 2007']];
 let scat='Alle';const scats=['Alle','Protein','Training','Kohlenhydrate','Regeneration','Lebensmittel','Supplements','Kampfsport'];
@@ -810,10 +840,10 @@ function suggestWeek(date,block){const lb=sorted().find(x=>x.block==block);if(!l
  if(monOf(lb.date)==monOf(date))return lb.woche;if(isDel(lb.woche))return '1';const n=parseInt(lb.woche,10);return isFinite(n)?String(n+1):lb.woche}
 function autoHeavy(w){const lh=sorted().find(x=>x.schwer&&x.woche);return !!(lh&&w&&!isDel(w)&&String(lh.woche).trim()==String(w).trim())}
 const blankKb=()=>({art:'Technik',runden:'',rmin:'3',dauer:'60',rpe:'7'});
-function newDraft(type){const lb=sorted()[0],bl=lb?lb.block:'1',dt=today();const wk=suggestWeek(dt,bl);return {id:null,date:dt,block:bl,woche:wk,schwer:autoHeavy(wk),type,items:[],kb:blankKb(),note:''}}
+function newDraft(type){const lb=sorted()[0],bl=lb?lb.block:'1',dt=today(),lk=sorted().find(x=>x.type=='kraft'&&x.dauer);const wk=suggestWeek(dt,bl);return {id:null,date:dt,block:bl,woche:wk,schwer:autoHeavy(wk),dauer:lk?lk.dauer:'75',type,items:[],kb:blankKb(),note:''}}
 const S2=v=>String(v??'').slice(0,500);
 function normSes(s){if(!s||typeof s!='object'||!/^\d{4}-\d\d-\d\d$/.test(String(s.date)))return null;const k=s.kb||{};
- return {id:S2(s.id)||uid(),date:String(s.date),block:S2(s.block)||'1',woche:S2(s.woche).slice(0,20),schwer:!!s.schwer,type:s.type=='kickbox'?'kickbox':'kraft',t:+s.t||0,note:S2(s.note),
+ return {id:S2(s.id)||uid(),date:String(s.date),block:S2(s.block)||'1',woche:S2(s.woche).slice(0,20),schwer:!!s.schwer,dauer:S2(s.dauer).slice(0,5),type:s.type=='kickbox'?'kickbox':'kraft',t:+s.t||0,note:S2(s.note),
  items:Array.isArray(s.items)?s.items.map(it=>({ex:S2(it&&it.ex),name:S2(it&&it.name),lines:Array.isArray(it&&it.lines)?it.lines.map(l=>({ws:S2(l&&l.ws),rs:S2(l&&l.rs),note:S2(l&&l.note)})):[]})):[],
  kb:{art:S2(k.art)||'Technik',runden:S2(k.runden),rmin:S2(k.rmin),dauer:S2(k.dauer),rpe:S2(k.rpe)||'7'}}}
 
@@ -837,10 +867,10 @@ function tplHtml(){const T=DB.tpl;let h=`<div class="tkith" style="margin-top:26
   :`<button type="button" class="tpl" data-act="tpl-go" data-id="${esc(t.id)}"><b>${esc(t.name)}</b><span class="note">${names.length} Übungen: ${esc(names.slice(0,4).join(', '))}${names.length>4?' …':''}</span></button>`}).join('')}</div>`}
 function tplSaveHtml(src){return pend==('tpl-save:'+src)?`<div class="tools" style="margin:12px 0 0"><input id="tplName" placeholder="Name, z. B. Beine" style="flex:1 1 180px;width:auto" aria-label="Name der Vorlage"><button type="button" class="btn pri" data-act="tpl-yes" data-id="${esc(src)}">Speichern</button><button type="button" class="btn" data-act="cancel">Abbrechen</button></div>`:''}
 function vLog(){const d=DB.draft;
- if(!d)return `${backupHtml()}${tmsg?`<p class="${/nicht/.test(tmsg)?'tkerr':'tkok'}">${esc(tmsg)}</p>`:''}${prList.length?`<ul class="pr">${prList.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}<div class="tkstart"><button type="button" class="big kr" data-act="start" data-t="kraft">Krafttraining starten<small>Übungen, Gewicht, Wiederholungen</small></button><button type="button" class="big kb" data-act="start" data-t="kickbox">Kickboxen eintragen<small>Art, Runden, Dauer, Anstrengung</small></button></div>${tplHtml()}`;
+ if(!d)return `${backupHtml()}${tmsg?`<p class="${/nicht/.test(tmsg)?'tkerr':'tkok'}">${esc(tmsg)}</p>`:''}${prList.length?`<ul class="pr">${prList.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}<div class="tkstart"><button type="button" class="big kr" data-act="start" data-t="kraft">Krafttraining starten<small>Übungen, Gewicht, Wiederholungen</small></button><button type="button" class="big kb" data-act="start" data-t="kickbox">Kickboxen eintragen<small>Art, Runden, Dauer, Anstrengung</small></button></div>${tplHtml()}${heuteMini()}`;
  let h=`<div class="panel"><button type="button" class="meta" data-act="meta" aria-expanded="${metaOpen}"><span><b>${dLabel(d.date)}</b> · Block ${esc(d.block)}${d.woche?' · '+esc(wkLabel(d.woche)):''}${d.type=='kickbox'?' · Kickboxen':''}</span><span class="note">${metaOpen?'Fertig':'Ändern'}</span></button>${metaOpen?`<div class="tkrow4"><label>Datum<input type="date" data-d="date" value="${esc(d.date)}"></label><label>Block<input data-d="block" inputmode="numeric" value="${esc(d.block)}"></label><label>Woche<input data-d="woche" id="tkWoche" value="${esc(d.woche||'')}" placeholder="1 oder Deload"></label><label>Art<select data-d="type"><option value="kraft"${d.type=='kraft'?' selected':''}>Kraft</option><option value="kickbox"${d.type=='kickbox'?' selected':''}>Kickboxen</option></select></label></div>
  <div class="wkchips"><span class="note" style="align-self:center">Woche:</span>${['1','2','3','4','5','6','Deload'].map(w=>`<button type="button" class="chip" data-act="wk" data-v="${w}" aria-pressed="${String(d.woche||'').toLowerCase()==w.toLowerCase()}">${w}</button>`).join('')}</div>`:''}
- ${d.type=='kraft'?`<div class="hvrow"><button type="button" class="chip hv" data-act="heavy" aria-pressed="${!!d.schwer}">Schwere Woche · bis Versagen</button><span class="note">${d.schwer?(d.schwerManual?'Diese Einheit zählt in der Auswertung als Leistungsspitze.':'Automatisch gesetzt, weil deine letzte schwere Woche auch Woche '+esc(d.woche)+' war. Antippen zum Abwählen.'):'Antippen, wenn du in dieser Einheit bis zum Versagen trainierst.'}</span></div>`:''}`;
+ ${d.type=='kraft'?`<div class="hvrow"><button type="button" class="chip hv" data-act="heavy" aria-pressed="${!!d.schwer}">Schwere Woche · bis Versagen</button><span class="note">${d.schwer?(d.schwerManual?'Diese Einheit zählt in der Auswertung als Leistungsspitze.':'Automatisch gesetzt, weil deine letzte schwere Woche auch Woche '+esc(d.woche)+' war. Antippen zum Abwählen.'):'Antippen, wenn du in dieser Einheit bis zum Versagen trainierst.'}</span></div><label style="max-width:220px;margin:-4px 0 14px">Dauer des Trainings (min)<input data-d="dauer" inputmode="numeric" value="${esc(d.dauer||'')}" placeholder="75"></label>`:''}`;
  if(d.type=='kraft'){
   if(!d.items.length)h+='<p class="note">Noch keine Übung. Wähle unten die erste aus.</p>';
   h+=d.items.map((it,i)=>{const last=lastFor(it.ex,d.id),reg=last&&isDel(last.woche)?lastFor(it.ex,d.id,'nodel'):null,hv=d.schwer?lastFor(it.ex,d.id,'heavy'):null,lr0=reg||last,lr=lr0?lr0.lines[lr0.lines.length-1]:null;
@@ -973,7 +1003,8 @@ function saveDraft(){const d=DB.draft;if(!/^\d{4}-\d\d-\d\d$/.test(d.date)){tmsg
  prList=d.type=='kraft'?findPRs(items,d.id):[];
  const s={...d,items,block:String(d.block||'').trim()||'1',woche:String(d.woche||'').trim().slice(0,20),schwer:d.type=='kraft'&&!!d.schwer,t:Date.now()};delete s.schwerManual;if(!s.id){s.id=uid();DB.ses.push(s)}else{const k=DB.ses.findIndex(x=>x.id==s.id);if(k>=0)DB.ses[k]=s;else DB.ses.push(s)}
  DB.draft=null;tmsg=`Gespeichert: ${s.type=='kraft'?'Kraft':'Kickboxen'} am ${dLabel(s.date)}.`}
-function doExport(){const data=JSON.stringify({app:'fight-fuel',v:1,exportiert:new Date().toISOString(),ex:DB.ex,ses:DB.ses,tpl:DB.tpl});DB.lastBackup=Date.now();const name=`fight-fuel-training-${today()}.json`;
+function doExport(){if(window.FFNative&&window.FFNative.shareText){const data0=JSON.stringify({app:'fight-fuel',v:1,exportiert:new Date().toISOString(),ex:DB.ex,ses:DB.ses,tpl:DB.tpl});DB.lastBackup=Date.now();window.FFNative.shareText(`fight-fuel-training-${today()}.json`,data0);tmsg='Teilen-Menü geöffnet: Speichere die Sicherung z. B. in Google Drive oder schick sie dir per Mail.';return}
+ const data=JSON.stringify({app:'fight-fuel',v:1,exportiert:new Date().toISOString(),ex:DB.ex,ses:DB.ses,tpl:DB.tpl});DB.lastBackup=Date.now();const name=`fight-fuel-training-${today()}.json`;
  try{const f=new File([data],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Fight Fuel Training'}).catch(()=>{});tmsg='Teilen-Menü geöffnet: Speichere die Datei z. B. in „Dateien“ oder schick sie dir per Mail.';return}}catch(e){}
  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);tmsg='Export gestartet: '+name}catch(e){tmsg='Export war hier nicht möglich.'}}
 function doImport(file){file.text().then(t=>{try{const d=JSON.parse(t);if(!d||!Array.isArray(d.ses)||!Array.isArray(d.ex))throw 0;let a=0,b=0;
@@ -1051,17 +1082,124 @@ $('main').addEventListener('change',e=>{const t=e.target;
  if(t.id=='tkFile'&&t.files&&t.files[0]){doImport(t.files[0]);t.value=''}});
 
 /* ---------- Tabs ---------- */
-const AREA_OF={tracker:'training',rechner:'ernaehrung',essen:'ernaehrung',rezepte:'ernaehrung',tipps:'wissen',koerper:'wissen',training:'wissen',kickboxen:'wissen',supplements:'wissen',studien:'wissen',mehr:'mehr'};
+/* ---------- Heute: Schlaf, Schritte, Training -> Tagesziel ---------- */
+const DK='ff-days';let DAYS={};try{DAYS=JSON.parse(localStorage.getItem(DK)||'{}')||{}}catch(e){DAYS={}}
+const saveDays=()=>{try{localStorage.setItem(DK,JSON.stringify(DAYS))}catch(e){}};
+let hDate=today();
+const dayRec=d=>DAYS[d]||(DAYS[d]={steps:'',sleep:'',sq:'',plan:[]});
+const KBMET={Technik:[5.3,'Kampfsport, langsames Tempo'],Sandsack:[5.5,'Boxen am Sandsack']};
+function sesMet(x){if(x.type=='kraft')return x.schwer?[6,'Krafttraining, intensiv']:[3.5,'Krafttraining, moderat'];return KBMET[x.art]||[10.3,'Kampfsport, moderates Tempo (u. a. Kickboxen)']}
+function prof(){return {kg:Math.min(160,Math.max(40,+$('#kg').value||78)),cm:+$('#cm').value||180,age:+$('#age').value||27,sex:$('#sex').value,goal:st.goal}}
+function dayLoad(d){const rec=DAYS[d]||{plan:[]},L=DB.ses.filter(s=>s.date==d),out=[];
+ L.forEach(s=>out.push({src:'log',type:s.type,schwer:!!s.schwer,art:s.kb&&s.kb.art,dauer:+(s.type=='kraft'?s.dauer:s.kb&&s.kb.dauer)||0,assumed:!(+(s.type=='kraft'?s.dauer:s.kb&&s.kb.dauer))}));
+ (rec.plan||[]).forEach((p,i)=>{if(!L.some(s=>s.type==p.type))out.push({src:'plan',i,type:p.type,schwer:!!p.schwer,art:p.art,dauer:+p.dauer||0})});
+ out.forEach(x=>{if(!x.dauer){x.dauer=x.type=='kraft'?75:60;x.assumed=true}});return out}
+const avgSteps=d=>{const v=Object.keys(DAYS).filter(k=>k<d&&+DAYS[k].steps>0).sort().slice(-7).map(k=>+DAYS[k].steps);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null};
+function carbBand(min,hi){
+ if(min<=0)return {g:3,lo:3,hi:5,name:'Ruhetag (Stufe „leichte Belastung“: 3–5 g/kg)',why:'Kein Training: untere Grenze der leichten Stufe.'};
+ if(min<45&&!hi)return {g:4,lo:3,hi:5,name:'Leichte Belastung (wenig intensiv oder Technik): 3–5 g/kg',why:'Kurze, wenig intensive Einheit: Mitte der Stufe.'};
+ if(min<=90)return {g:hi?6.5:5.5,lo:5,hi:7,name:'Moderate Belastung (ca. 1 h pro Tag): 5–7 g/kg',why:hi?'Intensive Einheit: obere Hälfte der Stufe.':'Moderate Einheit: untere Hälfte der Stufe.'};
+ if(min<=240){const g=Math.min(10,6+(min-90)/150*4*(hi?1:.75));return {g:Math.round(g*10)/10,lo:6,hi:10,name:'Hohe Belastung (1–3 h pro Tag, moderat bis intensiv): 6–10 g/kg',why:`${min} min Training: je länger, desto höher innerhalb der Stufe.`}}
+ return {g:Math.min(12,Math.round((8+(min-240)/120*4)*10)/10),lo:8,hi:12,name:'Sehr hohe Belastung (über 4 h pro Tag): 8–12 g/kg',why:'Sehr viel Trainingszeit.'}}
+function dayTarget(d){const P=prof(),rec=DAYS[d]||{},bmr=10*P.kg+6.25*P.cm-5*P.age+(P.sex=='m'?5:-161),base=bmr*1.4;
+ const stepsIn=+rec.steps>0?+rec.steps:null,steps=stepsIn??avgSteps(d)??5000,stepK=(Math.min(40000,steps)-5000)*P.kg/3000;
+ const L=dayLoad(d),tr=L.map(x=>{const m=sesMet(x);return {...x,met:m[0],metN:m[1],kcal:(m[0]-1)*P.kg*x.dauer/60}}),trK=tr.reduce((a,x)=>a+x.kcal,0);
+ const maint=base+stepK+trK,sleep=+String(rec.sleep||'').replace(',','.')||null;
+ let adj={aufbau:.10,halten:0,def:-.15}[P.goal],soft=false;if(P.goal=='def'&&sleep!=null&&sleep<6){adj=-.075;soft=true}
+ const kcal=Math.round(maint*(1+adj)/10)*10,min=tr.reduce((a,x)=>a+x.dauer,0),hi=tr.some(x=>x.met>=6),band=carbBand(min,hi);
+ const prot=Math.round(P.kg*PRO[P.goal]);let C=Math.round(P.kg*band.g),F=Math.round((kcal-prot*4-C*4)/9),note='';
+ if(F*9<kcal*.2){F=Math.round(kcal*.2/9);C=Math.max(0,Math.round((kcal-prot*4-F*9)/4));note=`Damit Fett bei mindestens 20 % der Energie bleibt, liegen die Kohlenhydrate heute bei ${fmt(C/P.kg,1)} g/kg statt ${fmt(band.g,1)} g/kg.`}
+ else if(F*9>kcal*.35){F=Math.round(kcal*.35/9);C=Math.round((kcal-prot*4-F*9)/4);note=`Fett ist auf 35 % der Energie begrenzt, die übrigen Kalorien gehen in Kohlenhydrate (${fmt(C/P.kg,1)} g/kg).`}
+ return {P,bmr,base,steps,stepsIn,stepK,tr,trK,maint,adj,soft,kcal,prot,C,F,band,min,hi,sleep,sq:+rec.sq||null,note}}
+function sleepHints(t){const h=[];if(t.sleep==null)return '<div class="hint">Trag ein, wie lange du geschlafen hast. Dann bekommst du Hinweise für heute.</div>';
+ if(t.sleep<6||t.sq&&t.sq<=2){h.push(`<div class="hint warn"><b>Kurze oder schlechte Nacht (${fmt(t.sleep,1)} h).</b> Nach zu wenig Schlaf essen Menschen im Mittel rund 385 kcal mehr pro Tag. Plane proteinreiche, sättigende Mahlzeiten und Gemüse ein, statt spontan zu snacken.<small>Al Khatib et al. 2017, Meta-Analyse</small></div>`);
+  if(t.soft)h.push(`<div class="hint warn"><b>Defizit heute halbiert (−7,5 % statt −15 %).</b> Im Kaloriendefizit führte wenig Schlaf zu weniger Fett- und mehr Muskelverlust. Ein kleineres Defizit an solchen Tagen ist eine vorsichtige Ableitung daraus, kein direktes Studienergebnis.<small>Nedeltcheva et al. 2010</small></div>`);
+  h.push(`<div class="hint warn"><b>Training:</b> Schlafmangel senkt die Muskelproteinsynthese. Verteile das Protein über den Tag und nimm abends 30–40 g langsames Protein (Quark, Skyr). Bei einer schweren Einheit: Gewicht halten statt um jeden Preis steigern (Praxis-Tipp).<small>Lamon et al. 2021</small></div>`)}
+ else if(t.sleep<7)h.push(`<div class="hint">${fmt(t.sleep,1)} h Schlaf: knapp unter der Empfehlung von mindestens 7 Stunden für Erwachsene.<small>Watson et al. 2015</small></div>`);
+ else h.push(`<div class="hint ok"><b>${fmt(t.sleep,1)} h Schlaf:</b> Empfehlung von mindestens 7 Stunden erreicht. Gute Voraussetzung für Training und Regeneration.<small>Watson et al. 2015</small></div>`);
+ return h.join('')}
+function heuteMini(){const t=dayTarget(today()),r=DAYS[today()]||{};return `<a href="#heute" class="hint" style="display:block;text-decoration:none;color:inherit;margin-top:22px"><b>Ernährung heute: ${fmt(t.kcal)} kcal · ${t.C} g KH · ${t.prot} g Protein</b><small>${r.sleep?'Schlaf '+esc(r.sleep)+' h · ':'Schlaf noch nicht eingetragen · '}${+r.steps>0?fmt(+r.steps)+' Schritte':'Schritte noch nicht eingetragen'} · Antippen für Details</small></a>`}
+/* Health Connect (nur in der Android-App vorhanden) */
+const NAT=window.FFNative||null;let hcOk=false,hcInfo='';
+window.ffHealthCb={};
+window.ffHealthResult=(id,j)=>{const f=ffHealthCb[id];delete ffHealthCb[id];try{f&&f(JSON.parse(j))}catch(e){}};
+window.ffHealthPerm=ok=>{if(ok){hcOk=true;hcSync(hDate,true)}else{hcInfo='Zugriff wurde nicht erlaubt. Du kannst die Werte weiterhin von Hand eintragen.';if(curView=='heute')renderHeute()}};
+function hcBox(){if(!NAT)return '<p class="note" style="margin:0 0 10px">Werte aus der Health-App oder von deiner Uhr ablesen. Später kommen sie automatisch, sobald die App nativ ist.</p>';
+ const st=NAT.status();
+ if(st!='available')return `<div class="hint warn" style="margin:0 0 12px"><b>Health Connect ${st=='update'?'muss aktualisiert werden':'ist auf diesem Handy nicht verfügbar'}.</b> Du kannst die Werte weiter von Hand eintragen.<div class="tools" style="margin:8px 0 0"><button type="button" class="btn" data-h="hc-open">Health Connect öffnen</button></div></div>`;
+ return `<div class="hint${hcOk?' ok':''}" style="margin:0 0 12px">${hcInfo?esc(hcInfo):'Schlaf und Schritte können automatisch aus Health Connect kommen, zum Beispiel von Honor Health.'}<div class="tools" style="margin:8px 0 0"><button type="button" class="btn${hcOk?'':' pri'}" data-h="hc-sync">${hcOk?'Jetzt synchronisieren':'Mit Health Connect verbinden'}</button></div></div>`}
+function hcSync(d,quiet){if(!NAT||NAT.status()!='available')return;const id='h'+Date.now()+Math.floor(Math.random()*1e6);
+ ffHealthCb[id]=r=>{
+  if(r.error=='no_permission'){hcOk=false;if(!quiet){NAT.requestPermissions();return}hcInfo='';}
+  else if(r.error){hcInfo='Health Connect konnte nicht gelesen werden ('+r.error+').';}
+  else{hcOk=true;const rec=dayRec(d);
+   if(r.steps>0&&(!rec.steps||rec.hcS)){rec.steps=String(r.steps);rec.hcS=1}
+   if(r.sleepMin>0&&(!rec.sleep||rec.hcL)){rec.sleep=String(Math.round(r.sleepMin/6)/10).replace('.',',');rec.hcL=1}
+   saveDays();const t=new Date();
+   hcInfo=`Synchronisiert um ${t.toLocaleTimeString('de-DE',{hour:'2-digit',minute:'2-digit'})}: ${fmt(r.steps||0)} Schritte, ${r.sleepMin?fmt(r.sleepMin/60,1)+' h Schlaf':'kein Schlaf für diese Nacht gefunden'}.`}
+  if(curView=='heute')renderHeute();else if(curView=='tracker')renderTk()};
+ NAT.readDay(d,id)}
+const QL=['','sehr schlecht','schlecht','okay','gut','sehr gut'];
+function renderHeute(){const d=hDate,r=dayRec(d),L=dayLoad(d),av=avgSteps(d);
+ $('#heuteBox').innerHTML=`<div class="hday"><button type="button" class="btn" data-h="prev" aria-label="Vortag">←</button><b>${d==today()?'Heute, ':''}${dLabel(d)}</b><button type="button" class="btn" data-h="next" aria-label="Folgetag"${d>=today()?' disabled':''}>→</button></div>
+ <div class="hgrid2"><div>
+  <div class="panel tkx"><h3>Tagescheck</h3>${hcBox()}
+   <div class="hrow"><label>Schlaf letzte Nacht (h)${r.hcL?' · Health Connect':''}<input id="hSleep" data-hf="sleep" inputmode="decimal" value="${esc(r.sleep)}" placeholder="z. B. 7,5"></label><label>Schritte${d==today()?' (bisher oder erwartet)':''}${r.hcS?' · Health Connect':''}<input id="hSteps" data-hf="steps" inputmode="numeric" value="${esc(r.steps)}" placeholder="${av?'Ø '+av:'z. B. 8000'}"></label></div>
+   <div class="note" style="margin-top:10px">Schlafqualität</div><div class="qchips">${[1,2,3,4,5].map(q=>`<button type="button" class="chip" data-h="sq" data-v="${q}" aria-pressed="${+r.sq==q}">${QL[q]}</button>`).join('')}</div></div>
+  <div class="panel tkx" style="margin-top:14px"><h3>Training an diesem Tag</h3>
+   ${L.filter(x=>x.src=='log').map(x=>`<div class="hses"><span><b>${x.type=='kraft'?'Kraft':'Kickboxen · '+esc(x.art||'')}</b>${x.schwer?' <span class="wtag hv">schwer</span>':''} <span class="note">${x.dauer} min${x.assumed?' (angenommen)':''} · aus dem Training-Log</span></span><span></span></div>`).join('')}
+   ${(r.plan||[]).map((p,i)=>`<div class="hplan">${p.type=='kraft'?`<label>Kraft (geplant)<select data-hp="schwer" data-i="${i}"><option value="0"${p.schwer?'':' selected'}>normale Woche</option><option value="1"${p.schwer?' selected':''}>schwere Woche</option></select></label>`:`<label>Kickboxen (geplant)<select data-hp="art" data-i="${i}">${KBART.map(a=>`<option${a==p.art?' selected':''}>${a}</option>`).join('')}</select></label>`}<label>Dauer (min)<input data-hp="dauer" data-i="${i}" inputmode="numeric" value="${esc(p.dauer)}"></label><button type="button" class="x" data-h="rm" data-i="${i}" aria-label="Plan entfernen">×</button></div>${DB.ses.some(s=>s.date==d&&s.type==p.type)?'<p class="note" style="margin:0">Ersetzt durch den Eintrag im Training-Log.</p>':''}`).join('')}
+   ${!L.length&&!(r.plan||[]).length?'<p class="note">Kein Training eingetragen oder geplant. Das zählt als Ruhetag.</p>':''}
+   <div class="tools" style="margin-bottom:0"><button type="button" class="chip" data-h="add" data-t="kraft">+ Kraft geplant</button><button type="button" class="chip" data-h="add" data-t="kickbox">+ Kickboxen geplant</button></div></div>
+ </div><div class="hres" id="hRes"></div></div>
+ <h3 style="margin-top:28px">Letzte 7 Tage</h3><div class="scroll"><table class="t" id="h7"></table></div>`;
+ renderHeuteRes()}
+function renderHeuteRes(){const d=hDate,t=dayTarget(d),P=t.P,tot=t.prot*4+t.C*4+t.F*9||1,pct=v=>(v>=0?'+':'−')+fmt(Math.abs(v*100),Math.abs(v*100)%1?1:0)+' %';
+ const bands=[[3,5,'leicht'],[5,7,'moderat'],[6,10,'hoch'],[8,12,'sehr hoch']];
+ $('#hRes').innerHTML=`<div class="figs"><div class="fg" style="border-color:var(--mute)"><b>${fmt(t.kcal)}</b><span>kcal Tagesziel</span></div><div class="fg" style="border-color:var(--p)"><b>${t.prot} g</b><span>Protein</span></div><div class="fg" style="border-color:var(--c)"><b>${t.C} g</b><span>Kohlenhydrate</span></div><div class="fg" style="border-color:var(--f)"><b>${t.F} g</b><span>Fett</span></div></div>
+ <div class="stack"><i style="background:var(--p);width:${t.prot*4/tot*100}%"></i><i style="background:var(--c);width:${t.C*4/tot*100}%"></i><i style="background:var(--f);width:${t.F*9/tot*100}%"></i></div>
+ <h3 style="margin-top:18px">So rechnet die App</h3><div class="scroll"><table class="calc-t" style="width:100%;border-collapse:collapse"><tbody>
+  <tr><td>Grundumsatz (Mifflin-St Jeor)</td><td>${fmt(Math.round(t.bmr))} kcal</td></tr>
+  <tr><td>Alltag ohne Training (× 1,4, entspricht etwa 5.000 Schritten)</td><td>+${fmt(Math.round(t.base-t.bmr))} kcal</td></tr>
+  <tr><td>Schritte: ${fmt(t.steps)}${t.stepsIn==null?(avgSteps(d)?' (Ø der letzten Tage)':' (nicht eingetragen, 5.000 angenommen)'):''}<br><span class="note">(Schritte − 5.000) × ${fmt(P.kg)} kg ÷ 3.000. Grundlage: ca. 100 Schritte/min ≈ 3 MET (Tudor-Locke 2019)</span></td><td>${t.stepK>=0?'+':'−'}${fmt(Math.abs(Math.round(t.stepK)))} kcal</td></tr>
+  ${t.tr.map(x=>`<tr><td>${x.type=='kraft'?'Kraft'+(x.schwer?' (schwere Woche)':''):'Kickboxen · '+esc(x.art||'')}, ${x.dauer} min${x.assumed?' (Dauer angenommen)':''}<br><span class="note">(${fmt(x.met,1)} MET − 1) × ${fmt(P.kg)} kg × ${fmt(x.dauer/60,2)} h · ${esc(x.metN)} (Ainsworth 2011)</span></td><td>+${fmt(Math.round(x.kcal))} kcal</td></tr>`).join('')||'<tr><td>Training</td><td>+0 kcal</td></tr>'}
+  <tr><td>Ziel „${{aufbau:'Aufbau',halten:'Halten',def:'Definieren'}[P.goal]}“${t.soft?' (wegen kurzer Nacht abgeschwächt)':''}</td><td>${t.adj?pct(t.adj):'±0 %'}</td></tr>
+  <tr class="sum"><td>Tagesziel</td><td>${fmt(t.kcal)} kcal</td></tr></tbody></table></div>
+ <div class="panel" style="margin-top:16px"><h3>Kohlenhydrate: ${fmt(t.C/P.kg,1)} g/kg = ${t.C} g</h3>
+  <p style="font-size:15px;margin:0 0 6px">Berechnet nach den Belastungsstufen des ACSM-Positionspapiers <b>Thomas, Erdman &amp; Burke (2016)</b>. Heute: ${t.min} min Training${t.hi?', davon intensiv':''}.</p>
+  <p style="font-size:15px;margin:0"><b>Stufe:</b> ${esc(t.band.name)}<br><b>Begründung:</b> ${esc(t.band.why)}</p>
+  <div class="band-sc">${bands.map(([a,b,n])=>`<i style="background:${t.band.lo==a&&t.band.hi==b?'var(--c)':'color-mix(in srgb,var(--c) 22%,var(--bg))'}" title="${n}: ${a}–${b} g/kg"></i>`).join('')}</div>
+  <div class="lg" style="font-size:13px;justify-content:space-between"><span>leicht 3–5</span><span>moderat 5–7</span><span>hoch 6–10</span><span>sehr hoch 8–12</span></div>
+  ${t.note?`<p class="note" style="margin:8px 0 0">${esc(t.note)}</p>`:''}
+  <p class="note" style="margin:8px 0 0">Protein ${fmt(PRO[P.goal],1)} g/kg nach Morton 2018 / Jäger 2017 (Definieren: höher, Helms 2014). Fett ist der Rest, begrenzt auf 20–35 % der Energie (Thomas 2016).</p></div>
+ <h3 style="margin-top:18px">Schlaf</h3>${sleepHints(t)}
+ <p class="note">Alle Werte sind Schätzungen. Wie gut sie passen, zeigt dein Gewichtsverlauf über mehrere Wochen.</p>`;
+ const ks=[];for(let i=6;i>=0;i--){const x=new Date(hDate+'T12:00:00');x.setDate(x.getDate()-i);ks.push(isoDay(x))}
+ $('#h7').innerHTML=`<thead><tr><th>Tag</th><th>Schlaf</th><th>Schritte</th><th>Training</th><th style="text-align:right">Ziel</th></tr></thead><tbody>${ks.map(k=>{const r=DAYS[k]||{},tt=dayTarget(k);return `<tr${k==hDate?' style="font-weight:700"':''}><td style="white-space:nowrap">${dLabel(k).slice(0,10)}</td><td>${r.sleep?esc(r.sleep)+' h':'–'}</td><td>${+r.steps>0?fmt(+r.steps):'–'}</td><td>${tt.min?tt.min+' min':'–'}</td><td style="text-align:right;white-space:nowrap">${fmt(tt.kcal)}</td></tr>`}).join('')}</tbody>`}
+$('#heuteBox').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const a=b.dataset.h,r=dayRec(hDate);
+ if(a=='prev'||a=='next'){const x=new Date(hDate+'T12:00:00');x.setDate(x.getDate()+(a=='prev'?-1:1));const n=isoDay(x);if(n>today())return;hDate=n;renderHeute();hcSync(hDate,true);return}
+ if(a=='hc-sync'){hcSync(hDate,false);return}
+ if(a=='hc-open'){NAT&&NAT.openHealthConnect();return}
+ if(a=='sq'){r.sq=+r.sq==+b.dataset.v?'':b.dataset.v}
+ if(a=='add'){r.plan=r.plan||[];r.plan.push(b.dataset.t=='kraft'?{type:'kraft',schwer:false,dauer:'75'}:{type:'kickbox',art:'Sparring',dauer:'60'})}
+ if(a=='rm'){r.plan.splice(+b.dataset.i,1)}
+ saveDays();renderHeute()});
+$('#heuteBox').addEventListener('input',e=>{const t=e.target,r=dayRec(hDate);
+ if(t.dataset.hf){r[t.dataset.hf]=t.value.trim().slice(0,8);if(t.dataset.hf=='steps')r.hcS=0;if(t.dataset.hf=='sleep')r.hcL=0}else if(t.dataset.hp){const p=r.plan[+t.dataset.i];if(!p)return;if(t.dataset.hp=='schwer')p.schwer=t.value=='1';else p[t.dataset.hp]=t.value.slice(0,10)}else return;
+ saveDays();renderHeuteRes()});
+$('#heuteBox').addEventListener('change',e=>{if(e.target.dataset.hp){saveDays();renderHeuteRes()}});
+
+const AREA_OF={tracker:'training',heute:'ernaehrung',rechner:'ernaehrung',essen:'ernaehrung',rezepte:'ernaehrung',tipps:'wissen',koerper:'wissen',training:'wissen',kickboxen:'wissen',supplements:'wissen',studien:'wissen',mehr:'mehr'};
 const ANAME={training:'Training',ernaehrung:'Ernährung',wissen:'Wissen',mehr:'Mehr'};
-const SUBV={ernaehrung:[['rechner','Rechner'],['essen','Lebensmittel'],['rezepte','Rezepte']],wissen:[['tipps','Tipps & Fakten'],['koerper','Im Körper'],['training','Muskelaufbau'],['kickboxen','Kickboxen'],['supplements','Supplements'],['studien','Studien']]};
-const views=Object.keys(AREA_OF),lastView={training:'tracker',ernaehrung:'rechner',wissen:'tipps',mehr:'mehr'};
+const SUBV={ernaehrung:[['heute','Heute'],['rechner','Rechner'],['essen','Lebensmittel'],['rezepte','Rezepte']],wissen:[['tipps','Tipps & Fakten'],['koerper','Im Körper'],['training','Muskelaufbau'],['kickboxen','Kickboxen'],['supplements','Supplements'],['studien','Studien']]};
+const views=Object.keys(AREA_OF),lastView={training:'tracker',ernaehrung:'heute',wissen:'tipps',mehr:'mehr'};
 let curView='tracker';
 function route(){let h=location.hash.slice(1);if(!views.includes(h))h='tracker';curView=h;const ar=AREA_OF[h];lastView[ar]=h;
  views.forEach(v=>$('#v-'+v).hidden=v!==h);$('#areaName').textContent=ANAME[ar];
  document.querySelectorAll('#botnav a').forEach(a=>{const on=a.dataset.area==ar;a.setAttribute('href','#'+(on?SUBV[ar]?SUBV[ar][0][0]:h:lastView[a.dataset.area]));if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
  $('#subnav').innerHTML=(SUBV[ar]||[]).map(([v,l])=>`<a href="#${v}"${v==h?' aria-current="page"':''}>${esc(l)}</a>`).join('');
  const cur=$('#subnav [aria-current]');if(cur){const w=$('#subnav');w.scrollLeft=cur.offsetLeft-w.clientWidth/2+cur.offsetWidth/2}
- showTimer();drawDay();drawBal();drawRound()}
+ showTimer();drawDay();drawBal();drawRound();if(h=='heute'){hDate=hDate>today()?today():hDate;renderHeute();hcSync(hDate,true)}}
 const topOfTabs=()=>0;
 window.addEventListener('hashchange',()=>{route();scrollTo(0,0)});
 
@@ -1088,7 +1226,8 @@ $('#timer').addEventListener('click',e=>{const b=e.target.closest('[data-tm]');i
  tDur=+v;try{localStorage.setItem('ff-pause',v)}catch(e){}startTimer(tDur)});
 if(tEnd)tInt=setInterval(tick,250);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()});
-calc();hyd();saveDB();renderTk();route();
+calc();hyd();saveDB();renderTk();route();if(window.FFNative)setTimeout(()=>hcSync(today(),true),300);
+['#kg','#cm','#age','#sex'].forEach(x=>$(x).addEventListener('change',()=>{if(curView=='heute')renderHeuteRes()}));
 }
 </script>
 
