@@ -366,6 +366,10 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--a2);outline-offs
 .vw{margin:10px 0 2px;padding:10px 12px;border-radius:16px;background:rgba(34,211,197,.08);border:1px solid rgba(34,211,197,.25);font-size:14px;display:grid;gap:2px}
 .vw b{color:var(--a2);font-weight:700}
 .vw em{font-style:normal;color:var(--ink);font-weight:600}
+.vw.dlbox{background:rgba(255,209,102,.08);border-color:rgba(255,209,102,.32)}
+.vw.dlbox b{color:#ffd166}
+.dlc{margin:6px 0 0}.dlc.ok{color:var(--a2)}.dlc.warn{color:#ffd166}
+.dlrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px}
 .scrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 2px}
 .sc-l{font-size:12px;color:var(--mute);margin-right:2px}
 .sc{font:600 13px Manrope,sans-serif;padding:3px 9px;border-radius:12px;background:rgba(255,255,255,.07);color:var(--mute);white-space:nowrap}
@@ -960,16 +964,35 @@ const maxW=lines=>Math.max(-1,...lines.map(l=>num(l.ws)??-1));
 function volOf(s){let v=0,n=0;if(s.type=='kraft')(s.items||[]).forEach(it=>it.lines.forEach(l=>{const w=num(l.ws)||0,r=repsOf(l.rs);n+=r.length;v+=w*r.reduce((a,b)=>a+b,0)}));return {v,n}}
 const isDel=w=>/^deload$/i.test(String(w||'').trim());
 const wkLabel=w=>{w=String(w||'').trim();return !w?'':isDel(w)?'Deload':/^\d+$/.test(w)?'Woche '+w:w};
+/* Deload nach Jessys Schema: Tag 1–2 gleiches Gewicht wie in der schweren Woche, halbe Sätze, weniger Wdh.;
+   ab Tag 3 halbes Gewicht, halbe Sätze, wenige Wdh. Tag = Krafteinheit Nr. X in dieser Deload-Woche (gleicher Block, gleiche Kalenderwoche). */
+function dlDay(d){const mon=monOf(d.date),me=d.t||Date.now();return sorted().filter(s=>s.id!==d.id&&s.type=='kraft'&&isDel(s.woche)&&String(s.block)==String(d.block)&&monOf(s.date)==mon&&(s.date<d.date||(s.date==d.date&&(s.t||0)<me))).length+1}
+function dlPhase(d){return d.dlp=='a'||d.dlp=='b'?d.dlp:(dlDay(d)<=2?'a':'b')}
+function dlPlan(exId,d){const hv=lastFor(exId,d.id,'heavy'),ref=hv||lastFor(exId,d.id,'nodel');if(!ref)return null;const mw=maxW(ref.lines);let n=0;ref.lines.forEach(l=>{n+=repsOf(l.rs).length});const ph=dlPhase(d);
+ return {ref,ph,heavy:!!hv,n,sets:n?Math.ceil(n/2):null,w:mw<0?null:ph=='a'?mw:Math.round(mw/2*100)/100,maxR:Math.max(0,...ref.lines.flatMap(l=>repsOf(l.rs)))}}
+function dlHtml(p){if(!p)return '<div class="vw dlbox"><b>Deload</b><span>Für diese Übung gibt es noch keine frühere Einheit. Halbe Sätze, wenige Wiederholungen, nicht bis ans Limit.</span></div>';
+ const R=p.ref,lab=p.heavy?`Bezug: schwere Woche (Block ${esc(R.block)}, ${dLabel(R.date)})`:`Bezug: letzte normale Einheit (${dLabel(R.date)}), noch keine schwere Woche markiert`;
+ return `<div class="vw dlbox"><b>Deload ${p.ph=='a'?'Tag 1–2':'ab Tag 3'}: ${p.w==null?'–':kgTxt(p.w)+' kg'}${p.sets?` · ${p.sets} ${p.sets==1?'Satz':'Sätze'} statt ${p.n}`:''}</b><span>${lab}: ${R.lines.map(l=>esc(lineTxt(l))).join(' · ')}</span><em>${p.ph=='a'?'Gleiches Gewicht wie in der schweren Woche, halbe Sätze, weniger Wiederholungen als dort. Nicht bis zum Versagen.':'Halbes Gewicht, halbe Sätze, wenige Wiederholungen. Locker bleiben.'}</em></div>`}
+function dlCheck(it,p){let n=0,mw=-1,hr=0;it.lines.forEach(l=>{const r=repsOf(l.rs);n+=r.length;if(r.length){mw=Math.max(mw,num(l.ws)??-1);hr=Math.max(hr,...r)}});if(!p||!n)return '';const W=[];
+ if(p.sets&&n>p.sets)W.push(`${n} Sätze eingetragen, Deload-Ziel sind ${p.sets}`);
+ if(p.w!=null&&mw>p.w+0.01)W.push(`Gewicht über dem Deload-Ziel von ${kgTxt(p.w)} kg`);
+ if(p.maxR&&hr>=p.maxR)W.push(`so viele Wiederholungen wie in der schweren Woche, im Deload weniger anpeilen`);
+ return W.length?`<span class="dlc warn">Hinweis: ${esc(W.join(' · '))}.</span>`:`<span class="dlc ok">Passt zum Deload: ${n} von ${p.sets||n} ${(p.sets||n)==1?'Satz':'Sätzen'}.</span>`}
+function dlRow(d){const ph=dlPhase(d),auto=!(d.dlp=='a'||d.dlp=='b');
+ return `<div class="dlrow"><span class="note">Deload-Tag:</span><button type="button" class="chip" data-act="dlp" data-v="a" aria-pressed="${ph=='a'}">Tag 1–2 · Gewicht wie schwere Woche</button><button type="button" class="chip" data-act="dlp" data-v="b" aria-pressed="${ph=='b'}">ab Tag 3 · halbes Gewicht</button><span class="note">${auto?`Automatisch: ${dlDay(d)}. Krafteinheit in dieser Deload-Woche.`:'Von dir gewählt. Nochmal antippen für automatisch.'} Halbe Sätze, weniger Wiederholungen.</span></div>`}
+const normDauer=()=>{const lk=sorted().find(x=>x.type=='kraft'&&!isDel(x.woche)&&+x.dauer>0);return lk?String(lk.dauer):'75'};
+const dlDauer=()=>String(Math.max(15,Math.round(+normDauer()/2/5)*5));
+function refill(d){if(d.type!='kraft')return;d.items.forEach(it=>{if(it.lines.some(l=>String(l.rs).trim()))return;const n=makeItem(it.ex,d);it.lines.forEach(l=>{l.ws=n.lines[0].ws})})}
 const wkTag=w=>{const l=wkLabel(w);return l?`<span class="wtag${isDel(w)?' dl':''}">${esc(l)}</span>`:''};
 const monOf=iso=>{const x=new Date(iso+'T12:00:00');x.setDate(x.getDate()-(x.getDay()+6)%7);return isoDay(x)};
 function suggestWeek(date,block){const lb=sorted().find(x=>x.block==block);if(!lb||!lb.woche)return lb?'':'1';
- if(monOf(lb.date)==monOf(date))return lb.woche;if(isDel(lb.woche))return '1';const n=parseInt(lb.woche,10);return isFinite(n)?String(n+1):lb.woche}
+ if(monOf(lb.date)==monOf(date))return lb.woche;if(isDel(lb.woche))return '1';if(lb.type=='kraft'&&lb.schwer)return 'Deload';const n=parseInt(lb.woche,10);return isFinite(n)?String(n+1):lb.woche}
 function autoHeavy(w){const lh=sorted().find(x=>x.schwer&&x.woche);return !!(lh&&w&&!isDel(w)&&String(lh.woche).trim()==String(w).trim())}
 const blankKb=()=>({art:'Technik',runden:'',rmin:'3',dauer:'60',rpe:'7'});
-function newDraft(type){const lb=sorted()[0],bl=lb?lb.block:'1',dt=today(),lk=sorted().find(x=>x.type=='kraft'&&x.dauer);const wk=suggestWeek(dt,bl);return {id:null,date:dt,block:bl,woche:wk,schwer:autoHeavy(wk),dauer:lk?lk.dauer:'75',type,items:[],kb:blankKb(),note:''}}
+function newDraft(type){const lb=sorted()[0],bl=lb?lb.block:'1',dt=today();const wk=suggestWeek(dt,bl);return {id:null,date:dt,block:bl,woche:wk,schwer:autoHeavy(wk),dauer:isDel(wk)?dlDauer():normDauer(),type,items:[],kb:blankKb(),note:''}}
 const S2=v=>String(v??'').slice(0,500);
 function normSes(s){if(!s||typeof s!='object'||!/^\d{4}-\d\d-\d\d$/.test(String(s.date)))return null;const k=s.kb||{};
- return {id:S2(s.id)||uid(),date:String(s.date),block:S2(s.block)||'1',woche:S2(s.woche).slice(0,20),schwer:!!s.schwer,dauer:S2(s.dauer).slice(0,5),type:s.type=='kickbox'?'kickbox':'kraft',t:+s.t||0,note:S2(s.note),
+ return {id:S2(s.id)||uid(),date:String(s.date),block:S2(s.block)||'1',woche:S2(s.woche).slice(0,20),schwer:!!s.schwer,dlp:/^[ab]$/.test(s.dlp)?s.dlp:'',dauer:S2(s.dauer).slice(0,5),type:s.type=='kickbox'?'kickbox':'kraft',t:+s.t||0,note:S2(s.note),
  items:Array.isArray(s.items)?s.items.map(it=>({ex:S2(it&&it.ex),name:S2(it&&it.name),lines:Array.isArray(it&&it.lines)?it.lines.map(l=>({ws:S2(l&&l.ws),rs:S2(l&&l.rs),note:S2(l&&l.note)})):[]})):[],
  kb:{art:S2(k.art)||'Technik',runden:S2(k.runden),rmin:S2(k.rmin),dauer:S2(k.dauer),rpe:S2(k.rpe)||'7'}}}
 
@@ -984,7 +1007,7 @@ function renderWeek(){const now=new Date();now.setHours(12,0,0,0);const dow=(now
  const ws=new Date(now);ws.setDate(now.getDate()-dow);const wsI=isoDay(ws);const W=DB.ses.filter(s=>s.date>=wsI&&s.date<=td);
  const kr=W.filter(s=>s.type=='kraft'),kb=W.filter(s=>s.type=='kickbox');let n=0;kr.forEach(s=>{n+=volOf(s).n});const rd=kb.reduce((a,s)=>a+(+s.kb.runden||0),0);
  $('#tkWeek').innerHTML=`Diese Woche: <b style="color:var(--p)">${kr.length}× Kraft</b> · <b style="color:var(--f)">${kb.length}× Kickboxen</b> · <b>${n}</b> Sätze${rd?` · <b>${rd}</b> Runden`:''}`}
-function makeItem(v,d){const last=(d.schwer&&lastFor(v,d.id,'heavy'))||lastFor(v,d.id,'nodel')||lastFor(v,d.id),mw=last?maxW(last.lines):-1;return {ex:v,name:exById(v).name,lines:[{ws:mw>=0?kgTxt(mw):'',rs:'',note:''}]}}
+function makeItem(v,d){if(d.type=='kraft'&&isDel(d.woche)){const p=dlPlan(v,d);return {ex:v,name:exById(v).name,lines:[{ws:p&&p.w!=null?kgTxt(p.w):'',rs:'',note:''}]}}const last=(d.schwer&&lastFor(v,d.id,'heavy'))||lastFor(v,d.id,'nodel')||lastFor(v,d.id),mw=last?maxW(last.lines):-1;return {ex:v,name:exById(v).name,lines:[{ws:mw>=0?kgTxt(mw):'',rs:'',note:''}]}}
 function backupHtml(){if(DB.ses.length<3)return '';const d=DB.lastBackup?Math.floor((Date.now()-DB.lastBackup)/864e5):null;if(d!=null&&d<14)return '';
  return `<div class="bkp"><span>Letzte Sicherung: <b>${d==null?'noch nie':'vor '+d+' Tagen'}</b>. Sichere deine Einträge, damit sie nicht verloren gehen.</span><button type="button" class="btn" data-act="export">Jetzt sichern</button></div>`}
 function tplHtml(){const T=DB.tpl;let h=`<div class="tkith" style="margin-top:26px"><h3 style="margin:0">Vorlagen</h3>${T.length?`<button type="button" class="lnk" data-act="tpl-edit">${pend=='tpl-edit'?'Fertig':'Bearbeiten'}</button>`:''}</div>`;
@@ -992,7 +1015,7 @@ function tplHtml(){const T=DB.tpl;let h=`<div class="tkith" style="margin-top:26
  return h+`<div class="tplgrid">${T.map(t=>{const names=t.ex.map(x=>(exById(x)||{}).name).filter(Boolean);return pend=='tpl-edit'?`<div class="tpl" style="cursor:default"><b>${esc(t.name)}</b><span class="note">${names.length} Übungen</span>${pend2==t.id?`<span class="tkact"><button type="button" class="btn danger" data-act="tpl-del-yes" data-id="${esc(t.id)}">Löschen</button><button type="button" class="btn" data-act="tpl-del-no">Nein</button></span>`:`<span class="tkact"><button type="button" class="btn" data-act="tpl-del" data-id="${esc(t.id)}">Löschen</button></span>`}</div>`
   :`<button type="button" class="tpl" data-act="tpl-go" data-id="${esc(t.id)}"><b>${esc(t.name)}</b><span class="note">${names.length} Übungen: ${esc(names.slice(0,4).join(', '))}${names.length>4?' …':''}</span></button>`}).join('')}</div>`}
 function tplSaveHtml(src){return pend==('tpl-save:'+src)?`<div class="tools" style="margin:12px 0 0"><input id="tplName" placeholder="Name, z. B. Beine" style="flex:1 1 180px;width:auto" aria-label="Name der Vorlage"><button type="button" class="btn pri" data-act="tpl-yes" data-id="${esc(src)}">Speichern</button><button type="button" class="btn" data-act="cancel">Abbrechen</button></div>`:''}
-let PREV={};
+let PREV={},DLP={};
 function prevWeekFor(exId,d){const w=parseInt(String(d.woche||'').trim(),10),has=it=>it&&it.ex==exId&&it.lines.some(l=>l.ws||l.rs);
  if(isFinite(w)&&w>1){const s=sorted().find(x=>x.id!==d.id&&x.type=='kraft'&&x.block==d.block&&parseInt(String(x.woche||'').trim(),10)==w-1&&x.items.some(has));if(s)return {it:s.items.find(has),date:s.date,label:`Vorwoche (Woche ${w-1}, ${dLabel(s.date)})`,prevW:true}}
  const l=lastFor(exId,d.id,'nodel');return l?{it:{lines:l.lines},date:l.date,label:`Letzte normale Einheit (${dLabel(l.date)}${l.woche?', '+wkLabel(l.woche):''})`,prevW:false}:null}
@@ -1009,7 +1032,7 @@ const musOf=e=>(e&&(e.muscle||MUSC[e.id]||MUSC[slug(e.name||'')]))||'Sonstiges';
 function sesBest(it){let b=0;it.lines.forEach(l=>{const w=num(l.ws);if(w==null)return;repsOf(l.rs).forEach(r=>{b=Math.max(b,e1(w,r))})});return b}
 function coachTips(){const T=[],K=sorted().filter(s=>s.type=='kraft');if(!K.length)return T;
  const N=heavyWeek()||4,last=K[0],dr=DB.draft&&DB.draft.type=='kraft'?DB.draft:null,wk=String(dr?dr.woche||'':suggestWeek(today(),last.block)||'').trim(),wn=parseInt(wk,10);
- if(isDel(wk))T.push({k:'phase',t:'Deload-Woche',x:'Gleiche Übungen, aber deutlich weniger harte Sätze und nicht bis ans Limit. Ziel: erholen, damit der nächste Block stärker startet.',w:'Entlastungswoche nach dem Höhepunkt des Blocks (Trainingspraxis im Blocktraining).'});
+ if(isDel(wk)){const ph=dr?dlPhase(dr):null;T.push({k:'phase',t:ph?`Deload-Woche, ${ph=='a'?'Tag 1–2':'ab Tag 3'}`:'Deload-Woche',x:ph=='a'?'Gleiches Gewicht wie in der schweren Woche, aber nur die Hälfte der Sätze und weniger Wiederholungen. Nicht bis ans Limit.':ph=='b'?'Halbes Gewicht und halbe Sätze, nur wenige Wiederholungen. Ziel: erholen, damit der nächste Block stärker startet.':'Tag 1–2: Gewicht wie in der schweren Woche, halbe Sätze, weniger Wiederholungen. Ab Tag 3: halbes Gewicht, halbe Sätze, wenige Wiederholungen.',w:'Dein Deload-Schema. Entlastungswoche nach dem Höhepunkt des Blocks (Trainingspraxis im Blocktraining).'})}
  else if(isFinite(wn)){if(wn>=N)T.push({k:'phase',t:`Woche ${wn}: deine schwere Woche`,x:`Jetzt bis zum Versagen gehen und die Werte aus Woche ${wn-1} schlagen. Danach ist eine Deload-Woche sinnvoll.`,w:`Deine schwere Woche laut Training-Log ist Woche ${N}.`});
   else{const a=Math.max(1,N-wn),b=a+1;T.push({k:'phase',t:`Woche ${wn} von ${N}`,x:`Steigere gegenüber der Vorwoche Gewicht oder Wiederholungen, lass aber noch etwa ${a}–${b} Wiederholungen im Tank. Bis Woche ${N} wird es Woche für Woche härter.`,w:'Ansteigende Anstrengung im Block mit Höhepunkt in der schweren Woche (Trainingspraxis).'})}}
  // Fortschritt je Übung
@@ -1037,15 +1060,15 @@ function vLog(){const d=DB.draft;
  if(!d)return `${backupHtml()}${tmsg?`<p class="${/nicht/.test(tmsg)?'tkerr':'tkok'}">${esc(tmsg)}</p>`:''}${prList.length?`<ul class="pr">${prList.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:''}${coachHtml(3)}<div class="tkstart"><button type="button" class="big kr" data-act="start" data-t="kraft">Krafttraining starten<small>Übungen, Gewicht, Wiederholungen</small></button><button type="button" class="big kb" data-act="start" data-t="kickbox">Kickboxen eintragen<small>Art, Runden, Dauer, Anstrengung</small></button></div>${tplHtml()}${heuteMini()}`;
  let h=`<div class="panel"><button type="button" class="meta" data-act="meta" aria-expanded="${metaOpen}"><span><b>${dLabel(d.date)}</b> · Block ${esc(d.block)}${d.woche?' · '+esc(wkLabel(d.woche)):''}${d.type=='kickbox'?' · Kickboxen':''}</span><span class="note">${metaOpen?'Fertig':'Ändern'}</span></button>${metaOpen?`<div class="tkrow4"><label>Datum<input type="date" data-d="date" value="${esc(d.date)}"></label><label>Block<input data-d="block" inputmode="numeric" value="${esc(d.block)}"></label><label>Woche<input data-d="woche" id="tkWoche" value="${esc(d.woche||'')}" placeholder="1 oder Deload"></label><label>Art<select data-d="type"><option value="kraft"${d.type=='kraft'?' selected':''}>Kraft</option><option value="kickbox"${d.type=='kickbox'?' selected':''}>Kickboxen</option></select></label></div>
  <div class="wkchips"><span class="note" style="align-self:center">Woche:</span>${['1','2','3','4','5','6','Deload'].map(w=>`<button type="button" class="chip" data-act="wk" data-v="${w}" aria-pressed="${String(d.woche||'').toLowerCase()==w.toLowerCase()}">${w}</button>`).join('')}</div>`:''}
- ${d.type=='kraft'?`<div class="hvrow"><button type="button" class="chip hv" data-act="heavy" aria-pressed="${!!d.schwer}">Schwere Woche · bis Versagen</button><span class="note">${d.schwer?(d.schwerManual?'Diese Einheit zählt in der Auswertung als Leistungsspitze.':'Automatisch gesetzt, weil deine letzte schwere Woche auch Woche '+esc(d.woche)+' war. Antippen zum Abwählen.'):'Antippen, wenn du in dieser Einheit bis zum Versagen trainierst.'}</span></div><label style="max-width:220px;margin:-4px 0 14px">Dauer des Trainings (min)<input data-d="dauer" inputmode="numeric" value="${esc(d.dauer||'')}" placeholder="75"></label>`:''}`;
+ ${d.type=='kraft'?(isDel(d.woche)?dlRow(d):'')+`<div class="hvrow"${isDel(d.woche)?' hidden':''}><button type="button" class="chip hv" data-act="heavy" aria-pressed="${!!d.schwer}">Schwere Woche · bis Versagen</button><span class="note">${d.schwer?(d.schwerManual?'Diese Einheit zählt in der Auswertung als Leistungsspitze.':'Automatisch gesetzt, weil deine letzte schwere Woche auch Woche '+esc(d.woche)+' war. Antippen zum Abwählen.'):'Antippen, wenn du in dieser Einheit bis zum Versagen trainierst.'}</span></div><label style="max-width:220px;margin:-4px 0 14px">Dauer des Trainings (min)<input data-d="dauer" inputmode="numeric" value="${esc(d.dauer||'')}" placeholder="75"></label>${isDel(d.woche)?'<p class="note" style="margin:-8px 0 14px">Deload: Dauer auf die Hälfte deiner letzten normalen Einheit gesetzt, weil nur die Hälfte der Sätze anfällt. Trag die echte Dauer ein, dann stimmt auch die Kalorienberechnung.</p>':''}`:''}`;
  if(d.type=='kraft'){
   if(!d.items.length)h+='<p class="note">Noch keine Übung. Wähle unten die erste aus.</p>';
-  PREV={};h+=d.items.map((it,i)=>{const pv=prevWeekFor(it.ex,d);PREV[i]=pv;const last=lastFor(it.ex,d.id),reg=last&&isDel(last.woche)?lastFor(it.ex,d.id,'nodel'):null,hv=d.schwer?lastFor(it.ex,d.id,'heavy'):null,lr0=reg||last,lr=lr0?lr0.lines[lr0.lines.length-1]:null;
+  PREV={};DLP={};const del=isDel(d.woche);h+=d.items.map((it,i)=>{const dl=del?dlPlan(it.ex,d):undefined,pv=del?null:prevWeekFor(it.ex,d);PREV[i]=pv;DLP[i]=dl;const last=lastFor(it.ex,d.id),reg=last&&isDel(last.woche)?lastFor(it.ex,d.id,'nodel'):null,hv=d.schwer?lastFor(it.ex,d.id,'heavy'):null,lr0=reg||last,lr=lr0?lr0.lines[lr0.lines.length-1]:null;
    return `<div class="card tkit"><div class="tkith"><h3>${esc(exName(it))}</h3><button type="button" class="lnk" data-act="rm-it" data-i="${i}">Entfernen</button></div>
    <p class="note" style="margin:4px 0 0">${last?`Letztes Mal (${dLabel(last.date)}${isDel(last.woche)?', Deload':''}): ${last.lines.map(l=>esc(lineTxt(l))).join(' · ')}`:'Noch keine frühere Einheit.'}${hv?`<br><span class="hvnote">Letzte schwere Woche (Block ${esc(hv.block)}, ${dLabel(hv.date)}): ${hv.lines.map(l=>esc(lineTxt(l))).join(' · ')}</span>`:''}${reg&&!(hv&&hv.date==reg.date)?`<br>Letzte normale Woche (${dLabel(reg.date)}${reg.woche?', '+esc(wkLabel(reg.woche)):''}): ${reg.lines.map(l=>esc(lineTxt(l))).join(' · ')}`:''}</p>
-   ${pv?vwHtml(pv,d):''}
+   ${del?dlHtml(dl):pv?vwHtml(pv,d):''}
    ${it.lines.map((l,j)=>`<div class="tkln"><label>kg<input inputmode="decimal" data-i="${i}" data-j="${j}" data-f="ws" value="${esc(l.ws)}" placeholder="40"></label><label>Wdh. pro Satz<input inputmode="decimal" data-i="${i}" data-j="${j}" data-f="rs" value="${esc(l.rs)}" placeholder="${lr&&lr.rs?esc(repsOf(lr.rs).join(', ')):'9, 8, 7'}"></label><label class="tknote">Notiz<input data-i="${i}" data-j="${j}" data-f="note" value="${esc(l.note)}" placeholder="z. B. Drop-Satz"></label><button type="button" class="x" data-act="rm-ln" data-i="${i}" data-j="${j}" aria-label="Zeile löschen">×</button></div>${pv?`<div class="scrow" id="sc-${i}-${j}">${setCmp(l,pv.it.lines[j]||pv.it.lines[pv.it.lines.length-1])}</div>`:''}`).join('')}
-   <div class="tools" style="margin:10px 0 0"><button type="button" class="chip" data-act="add-ln" data-i="${i}">+ Zeile</button><button type="button" class="chip" data-act="bump" data-i="${i}">+2,5 kg</button></div></div>`}).join('');
+   ${del?`<div class="note" id="dlc-${i}">${dlCheck(it,dl)}</div>`:''}<div class="tools" style="margin:10px 0 0"><button type="button" class="chip" data-act="add-ln" data-i="${i}">+ Zeile</button><button type="button" class="chip" data-act="bump" data-i="${i}">+2,5 kg</button></div></div>`}).join('');
   h+=`<div class="tkadd"><select id="tkPick" aria-label="Übung wählen"><option value="">Übung wählen …</option>${groups().map(g=>{const L=DB.ex.filter(e=>e.group==g);return L.length?`<optgroup label="${esc(g)}">${L.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('')}</optgroup>`:''}).join('')}</select><button type="button" class="btn" data-act="add-it">Übung hinzufügen</button></div><p class="note" style="margin-top:6px">Wiederholungen mit Komma trennen: „9, 8, 7“ = drei Sätze. Fehlt eine Übung? Unter „Übungen“ eigene anlegen.</p>${d.items.length?(pend=='tpl-save:draft'?tplSaveHtml('draft'):`<button type="button" class="chip" data-act="tpl-save" data-id="draft" style="margin-top:4px">Als Vorlage speichern</button>`):''}`;
  }else{const k=d.kb;
   h+=`<div class="tkrow3"><label>Einheit<select data-k="art">${KBART.map(a=>`<option${a==k.art?' selected':''}>${a}</option>`).join('')}</select></label><label>Runden<input inputmode="numeric" data-k="runden" value="${esc(k.runden)}" placeholder="6"></label><label>Min. pro Runde<input inputmode="decimal" data-k="rmin" value="${esc(k.rmin)}"></label></div>
@@ -1207,7 +1230,8 @@ $('main').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if
  case 'discard':pend='discard';break;
  case 'discard-yes':DB.draft=null;pend='';break;
  case 'cancel':pend='';break;
- case 'wk':d.woche=b.dataset.v;if(isDel(d.woche))d.schwer=false;else if(!d.schwerManual)d.schwer=autoHeavy(d.woche);break;
+ case 'wk':{const was=isDel(d.woche);d.woche=b.dataset.v;if(isDel(d.woche))d.schwer=false;else if(!d.schwerManual)d.schwer=autoHeavy(d.woche);const now=isDel(d.woche);if(d.type=='kraft'&&was!=now){if(now&&(!d.dauer||d.dauer==normDauer()))d.dauer=dlDauer();else if(!now&&(!d.dauer||d.dauer==dlDauer()))d.dauer=normDauer();refill(d)}break}
+ case 'dlp':d.dlp=d.dlp==b.dataset.v?'':b.dataset.v;refill(d);break;
  case 'heavy':d.schwer=!d.schwer;d.schwerManual=true;if(d.schwer&&isDel(d.woche))d.woche='';break;
  case 'prange':progRange=+b.dataset.v;break;
  case 'pmode':progMode=b.dataset.v;break;
@@ -1239,7 +1263,7 @@ $('main').addEventListener('input',e=>{const t=e.target,d=DB.draft;
  if(t.id=='impBlock'&&impPrev){impPrev.block=t.value;return}
  if(t.dataset.impw!=null&&impPrev){impPrev.weeks[+t.dataset.impw]=t.value;return}
  if(!d)return;
- if(t.dataset.f){const l=d.items[+t.dataset.i]&&d.items[+t.dataset.i].lines[+t.dataset.j];if(l){l[t.dataset.f]=t.value;saveDB();const sc=document.getElementById('sc-'+t.dataset.i+'-'+t.dataset.j),pv=PREV[+t.dataset.i];if(sc&&pv){const PL=pv.it.lines;sc.innerHTML=setCmp(l,PL[+t.dataset.j]||PL[PL.length-1])}}return}
+ if(t.dataset.f){const l=d.items[+t.dataset.i]&&d.items[+t.dataset.i].lines[+t.dataset.j];if(l){l[t.dataset.f]=t.value;saveDB();const sc=document.getElementById('sc-'+t.dataset.i+'-'+t.dataset.j),pv=PREV[+t.dataset.i];if(sc&&pv){const PL=pv.it.lines;sc.innerHTML=setCmp(l,PL[+t.dataset.j]||PL[PL.length-1])}const dc=document.getElementById('dlc-'+t.dataset.i);if(dc)dc.innerHTML=dlCheck(d.items[+t.dataset.i],DLP[+t.dataset.i])}return}
  if(t.dataset.d&&t.dataset.d!='type'){d[t.dataset.d]=t.value;if(t.dataset.d=='woche')document.querySelectorAll('[data-act=wk]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.v.toLowerCase()==t.value.trim().toLowerCase()));saveDB();return}
  if(t.dataset.k){d.kb[t.dataset.k]=t.value;if(t.dataset.k=='rpe')$('#rpeOut').textContent=t.value;saveDB()}});
 $('main').addEventListener('change',e=>{const t=e.target;
@@ -1260,7 +1284,7 @@ const KBMET={Technik:[5.3,'Kampfsport, langsames Tempo'],Sandsack:[5.5,'Boxen am
 function heavyWeek(){const h=sorted().find(x=>x.type=='kraft'&&x.schwer&&/^\d+$/.test(String(x.woche||'').trim()));return h?+String(h.woche).trim():null}
 function kraftMet(woche,schwer){const N=heavyWeek()||4,w=String(woche||'').trim(),n=parseInt(w,10);
  if(schwer)return [6,'Krafttraining, intensiv (schwere Woche)'];
- if(isDel(w))return [3.5,'Deload: Krafttraining, moderat'];
+ if(isDel(w))return [3.5,'Deload: Krafttraining, moderat; halbe Sätze, daher kürzere Dauer'];
  if(!isFinite(n))return [3.5,'Krafttraining, moderat'];
  if(n>=N)return [6,`Woche ${n}: Krafttraining, intensiv`];
  const m=Math.round((3.5+(n-1)/(N-1)*2.5)*10)/10;return [m,`Woche ${n} von ${N}: abgestuft zwischen moderat (3,5) und intensiv (6,0)`]}
@@ -1269,7 +1293,7 @@ function prof(){return {kg:Math.min(160,Math.max(40,+$('#kg').value||78)),cm:+$(
 function dayLoad(d){const rec=DAYS[d]||{plan:[]},L=DB.ses.filter(s=>s.date==d),out=[];
  L.forEach(s=>out.push({src:'log',type:s.type,woche:s.woche,schwer:!!s.schwer,art:s.kb&&s.kb.art,dauer:+(s.type=='kraft'?s.dauer:s.kb&&s.kb.dauer)||0,assumed:!(+(s.type=='kraft'?s.dauer:s.kb&&s.kb.dauer))}));
  (rec.plan||[]).forEach((p,i)=>{if(!L.some(s=>s.type==p.type))out.push({src:'plan',i,type:p.type,woche:p.woche,schwer:!!p.schwer&&!p.woche,art:p.art,dauer:+p.dauer||0})});
- out.forEach(x=>{if(!x.dauer){x.dauer=x.type=='kraft'?75:60;x.assumed=true}});return out}
+ out.forEach(x=>{if(!x.dauer){x.dauer=x.type=='kraft'?(isDel(x.woche)?+dlDauer():75):60;x.assumed=true}});return out}
 const avgSteps=d=>{const v=Object.keys(DAYS).filter(k=>k<d&&+DAYS[k].steps>0).sort().slice(-7).map(k=>+DAYS[k].steps);return v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length):null};
 function carbBand(min,hi){
  if(min<=0)return {g:3,lo:3,hi:5,name:'Ruhetag (Stufe „leichte Belastung“: 3–5 g/kg)',why:'Kein Training: untere Grenze der leichten Stufe.'};
@@ -1326,7 +1350,7 @@ function renderHeute(){const d=hDate,r=dayRec(d),L=dayLoad(d),av=avgSteps(d);
    ${L.filter(x=>x.src=='log').map(x=>`<div class="hses"><span><b>${x.type=='kraft'?'Kraft':'Kickboxen · '+esc(x.art||'')}</b>${x.schwer?' <span class="wtag hv">schwer</span>':''} <span class="note">${x.dauer} min${x.assumed?' (angenommen)':''} · aus dem Training-Log</span></span><span></span></div>`).join('')}
    ${(r.plan||[]).map((p,i)=>`<div class="hplan">${p.type=='kraft'?`<label>Kraft (geplant)<select data-hp="woche" data-i="${i}">${['1','2','3','4','5','6','Deload'].map(w=>`<option value="${w}"${String(p.woche||'')==w?' selected':''}>${w=='Deload'?'Deload':'Woche '+w}${/^\d$/.test(w)&&+w==(heavyWeek()||4)?' (schwer)':''}</option>`).join('')}</select></label>`:`<label>Kickboxen (geplant)<select data-hp="art" data-i="${i}">${KBART.map(a=>`<option${a==p.art?' selected':''}>${a}</option>`).join('')}</select></label>`}<label>Dauer (min)<input data-hp="dauer" data-i="${i}" inputmode="numeric" value="${esc(p.dauer)}"></label><button type="button" class="x" data-h="rm" data-i="${i}" aria-label="Plan entfernen">×</button></div>${DB.ses.some(s=>s.date==d&&s.type==p.type)?'<p class="note" style="margin:0">Ersetzt durch den Eintrag im Training-Log.</p>':''}`).join('')}
    ${!L.length&&!(r.plan||[]).length?'<p class="note">Kein Training eingetragen oder geplant. Das zählt als Ruhetag.</p>':''}
-   <p class="note" style="margin:10px 0 0">Krafttraining wird je Woche abgestuft: Woche 1 zählt als moderat, deine schwere Woche (${heavyWeek()?"Woche "+heavyWeek()+", aus deinem Training-Log":"Woche 4, bis du eine schwere Woche markierst"}) als intensiv, die Wochen dazwischen liegen dazwischen.</p>
+   <p class="note" style="margin:10px 0 0">Krafttraining wird je Woche abgestuft: Woche 1 zählt als moderat, deine schwere Woche (${heavyWeek()?"Woche "+heavyWeek()+", aus deinem Training-Log":"Woche 4, bis du eine schwere Woche markierst"}) als intensiv, die Wochen dazwischen liegen dazwischen. Eine Deload-Einheit zählt als moderat (3,5 MET). Weil du im Deload nur die Hälfte der Sätze machst, setzt die App die Dauer auf die Hälfte deiner letzten normalen Einheit (${dlDauer()} min). Du kannst sie jederzeit ändern.</p>
    <div class="tools" style="margin-bottom:0"><button type="button" class="chip" data-h="add" data-t="kraft">+ Kraft geplant</button><button type="button" class="chip" data-h="add" data-t="kickbox">+ Kickboxen geplant</button></div></div>
  </div><div class="hres" id="hRes"></div></div>
  <h3 style="margin-top:28px">Letzte 7 Tage</h3><div class="scroll"><table class="t" id="h7"></table></div>`;
@@ -1358,13 +1382,13 @@ $('#heuteBox').addEventListener('click',e=>{const b=e.target.closest('[data-h]')
  if(a=='hc-sync'){hcSync(hDate,false);return}
  if(a=='hc-open'){NAT&&NAT.openHealthConnect();return}
  if(a=='sq'){r.sq=+r.sq==+b.dataset.v?'':b.dataset.v}
- if(a=='add'){r.plan=r.plan||[];const lb=sorted()[0];let sw=suggestWeek(hDate,lb?lb.block:'1')||'1';if(!/^(\d|Deload)$/i.test(sw))sw='1';r.plan.push(b.dataset.t=='kraft'?{type:'kraft',woche:sw,dauer:'75'}:{type:'kickbox',art:'Sparring',dauer:'60'})}
+ if(a=='add'){r.plan=r.plan||[];const lb=sorted()[0];let sw=suggestWeek(hDate,lb?lb.block:'1')||'1';if(!/^(\d|Deload)$/i.test(sw))sw='1';r.plan.push(b.dataset.t=='kraft'?{type:'kraft',woche:sw,dauer:isDel(sw)?dlDauer():'75'}:{type:'kickbox',art:'Sparring',dauer:'60'})}
  if(a=='rm'){r.plan.splice(+b.dataset.i,1)}
  saveDays();renderHeute()});
 $('#heuteBox').addEventListener('input',e=>{const t=e.target,r=dayRec(hDate);
- if(t.dataset.hf){r[t.dataset.hf]=t.value.trim().slice(0,8);if(t.dataset.hf=='steps')r.hcS=0;if(t.dataset.hf=='sleep')r.hcL=0}else if(t.dataset.hp){const p=r.plan[+t.dataset.i];if(!p)return;if(t.dataset.hp=='schwer')p.schwer=t.value=='1';else p[t.dataset.hp]=t.value.slice(0,10)}else return;
+ if(t.dataset.hf){r[t.dataset.hf]=t.value.trim().slice(0,8);if(t.dataset.hf=='steps')r.hcS=0;if(t.dataset.hf=='sleep')r.hcL=0}else if(t.dataset.hp){const p=r.plan[+t.dataset.i];if(!p)return;if(t.dataset.hp=='schwer')p.schwer=t.value=='1';else{const was=isDel(p.woche);p[t.dataset.hp]=t.value.slice(0,10);if(t.dataset.hp=='woche'&&was!=isDel(p.woche)){if(!was&&(p.dauer=='75'||p.dauer==normDauer()))p.dauer=dlDauer();else if(was&&p.dauer==dlDauer())p.dauer='75'}}}else return;
  saveDays();renderHeuteRes()});
-$('#heuteBox').addEventListener('change',e=>{if(e.target.dataset.hp){saveDays();renderHeuteRes()}});
+$('#heuteBox').addEventListener('change',e=>{if(e.target.dataset.hp){saveDays();if(e.target.dataset.hp=='woche')renderHeute();else renderHeuteRes()}});
 
 $('#fab').addEventListener('click',()=>{tsub='log';if(!DB.draft){DB.draft=newDraft('kraft');metaOpen=false}saveDB();if(location.hash!='#tracker')location.hash='tracker';else{renderTk();scrollTo(0,0)}setTimeout(()=>{renderTk();scrollTo(0,0)},30)});
 function donut(t){const tot=t.prot*4+t.C*4+t.F*9||1,R=54,C=2*Math.PI*R;let off=0;const seg=(v,col)=>{const len=v/tot*C,g=Math.min(6,len*.15),o=`<circle cx="70" cy="70" r="${R}" fill="none" stroke="${col}" stroke-width="14" stroke-linecap="round" stroke-dasharray="${Math.max(0,len-g)} ${C}" stroke-dashoffset="${-off}" transform="rotate(-90 70 70)"/>`;off+=len;return o};
