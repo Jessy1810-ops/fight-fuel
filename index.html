@@ -239,6 +239,7 @@ details.all{margin-top:18px}details.all summary{cursor:pointer;font-weight:600;p
 @media(min-width:900px){.hgrid2{grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:start}}
 .hrow{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .qchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.kbarts .chip{min-height:36px}
 .qchips .chip{min-height:38px;padding:6px 11px}
 .hday{display:flex;align-items:center;gap:8px;margin-bottom:14px}
 .hday b{font:800 26px/1 Unbounded,sans-serif;flex:1}
@@ -938,6 +939,11 @@ const TK='ff-tracker-v1';
 const DEFEX=[['Beine',['Hackenschmidt','Split Squats','Squats','Deadlifts','Ausfallschritte','Adductor','Abductor','Beinbeuger','Beinpresse','Beinstrecker','Front Foot Elevated Step Downs','Reverse Lunges','Belt Squat','Good Mornings','Sumo Squats','RDL','Hip Thrust']],
 ['Oberkörper',['T-Bar','T-Bar stehend','Bench','Bench Maschine','Bicep Curl Kabelzug','Biceps Curl Bank','Seitheben','Seitheben Kabelzug','Front Seitheben','Schulter drücken','Lat ziehen breit','Lat ziehen eng','Reverse Flys','Butterfly','Pull Ups','Überzüge','Schrägbankdrücken','Skull Crushers','Rudern','Face Pulls']]];
 const KBART=['Technik','Pratzen','Sandsack','Sparring','Kondition','Wettkampf','Sonstiges'];
+/* Kickboxen: mehrere Inhalte pro Einheit, gespeichert als Text „Technik + Sparring“ (alte Einzelwerte bleiben gültig) */
+const artsOf=v=>{const a=String(v??'').split('+').map(x=>x.trim()).filter(Boolean);return a.length?a:['Technik']};
+const artJoin=a=>KBART.filter(x=>a.includes(x)).concat(a.filter(x=>!KBART.includes(x))).join(' + ');
+function artToggle(v,x){const a=artsOf(v),i=a.indexOf(x);if(i>=0){if(a.length>1)a.splice(i,1)}else a.push(x);return artJoin(a)}
+const artChips=(v,attr)=>{const a=artsOf(v);return `<div class="qchips kbarts">${KBART.map(x=>`<button type="button" class="chip" ${attr} data-v="${x}" aria-pressed="${a.includes(x)}">${x}</button>`).join('')}</div>`};
 const slug=s=>String(s).toLowerCase().replace(/ä/g,'ae').replace(/ö/g,'oe').replace(/ü/g,'ue').replace(/ß/g,'ss').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'');
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 const isoDay=d=>{const x=new Date(d);x.setMinutes(x.getMinutes()-x.getTimezoneOffset());return x.toISOString().slice(0,10)};
@@ -1071,7 +1077,7 @@ function vLog(){const d=DB.draft;
    ${del?`<div class="note" id="dlc-${i}">${dlCheck(it,dl)}</div>`:''}<div class="tools" style="margin:10px 0 0"><button type="button" class="chip" data-act="add-ln" data-i="${i}">+ Zeile</button><button type="button" class="chip" data-act="bump" data-i="${i}">+2,5 kg</button></div></div>`}).join('');
   h+=`<div class="tkadd"><select id="tkPick" aria-label="Übung wählen"><option value="">Übung wählen …</option>${groups().map(g=>{const L=DB.ex.filter(e=>e.group==g);return L.length?`<optgroup label="${esc(g)}">${L.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('')}</optgroup>`:''}).join('')}</select><button type="button" class="btn" data-act="add-it">Übung hinzufügen</button></div><p class="note" style="margin-top:6px">Wiederholungen mit Komma trennen: „9, 8, 7“ = drei Sätze. Fehlt eine Übung? Unter „Übungen“ eigene anlegen.</p>${d.items.length?(pend=='tpl-save:draft'?tplSaveHtml('draft'):`<button type="button" class="chip" data-act="tpl-save" data-id="draft" style="margin-top:4px">Als Vorlage speichern</button>`):''}`;
  }else{const k=d.kb;
-  h+=`<div class="tkrow3"><label>Einheit<select data-k="art">${KBART.map(a=>`<option${a==k.art?' selected':''}>${a}</option>`).join('')}</select></label><label>Runden<input inputmode="numeric" data-k="runden" value="${esc(k.runden)}" placeholder="6"></label><label>Min. pro Runde<input inputmode="decimal" data-k="rmin" value="${esc(k.rmin)}"></label></div>
+  h+=`<div class="note">Inhalte der Einheit (mehrere möglich)</div>${artChips(k.art,'data-act="kbart"')}<div class="tkrow3" style="margin-top:12px"><label>Runden<input inputmode="numeric" data-k="runden" value="${esc(k.runden)}" placeholder="6"></label><label>Min. pro Runde<input inputmode="decimal" data-k="rmin" value="${esc(k.rmin)}"></label><span></span></div>
   <div class="tkrow3"><label>Dauer gesamt (min)<input inputmode="numeric" data-k="dauer" value="${esc(k.dauer)}"></label><label class="span2">Anstrengung (RPE 1–10): <b id="rpeOut" style="color:var(--ink)">${esc(k.rpe)}</b><input type="range" min="1" max="10" data-k="rpe" value="${esc(k.rpe)}"></label></div>
   <p class="note">RPE 1 = sehr leicht, 10 = maximal. Die Trainingslast ist RPE × Minuten (Session-RPE nach Foster).</p>`}
  h+=`<label class="tkfull">Notiz zur Einheit<textarea data-d="note" rows="2" placeholder="z. B. Schlaf, Energie, Technikfokus">${esc(d.note)}</textarea></label>${tmsg?`<p class="${/gespeichert/.test(tmsg)?'tkok':'tkerr'}" style="margin-top:10px">${esc(tmsg)}</p>`:''}
@@ -1231,6 +1237,7 @@ $('main').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if
  case 'discard-yes':DB.draft=null;pend='';break;
  case 'cancel':pend='';break;
  case 'wk':{const was=isDel(d.woche);d.woche=b.dataset.v;if(isDel(d.woche))d.schwer=false;else if(!d.schwerManual)d.schwer=autoHeavy(d.woche);const now=isDel(d.woche);if(d.type=='kraft'&&was!=now){if(now&&(!d.dauer||d.dauer==normDauer()))d.dauer=dlDauer();else if(!now&&(!d.dauer||d.dauer==dlDauer()))d.dauer=normDauer();refill(d)}break}
+ case 'kbart':d.kb.art=artToggle(d.kb.art,b.dataset.v);break;
  case 'dlp':d.dlp=d.dlp==b.dataset.v?'':b.dataset.v;refill(d);break;
  case 'heavy':d.schwer=!d.schwer;d.schwerManual=true;if(d.schwer&&isDel(d.woche))d.woche='';break;
  case 'prange':progRange=+b.dataset.v;break;
@@ -1288,7 +1295,9 @@ function kraftMet(woche,schwer){const N=heavyWeek()||4,w=String(woche||'').trim(
  if(!isFinite(n))return [3.5,'Krafttraining, moderat'];
  if(n>=N)return [6,`Woche ${n}: Krafttraining, intensiv`];
  const m=Math.round((3.5+(n-1)/(N-1)*2.5)*10)/10;return [m,`Woche ${n} von ${N}: abgestuft zwischen moderat (3,5) und intensiv (6,0)`]}
-function sesMet(x){if(x.type=='kraft')return kraftMet(x.woche,x.schwer);return KBMET[x.art]||[10.3,'Kampfsport, moderates Tempo (u. a. Kickboxen)']}
+const kbMet1=a=>KBMET[a]||[10.3,'Kampfsport, moderates Tempo (u. a. Kickboxen)'];
+function sesMet(x){if(x.type=='kraft')return kraftMet(x.woche,x.schwer);const A=artsOf(x.art);if(A.length==1)return kbMet1(A[0]);
+ const m=Math.round(A.reduce((s,a)=>s+kbMet1(a)[0],0)/A.length*10)/10;return [m,`Mittelwert aus ${A.map(a=>a+' '+fmt(kbMet1(a)[0],1)).join(', ')}; Annahme: alle Inhalte gleich lang`]}
 function prof(){return {kg:Math.min(160,Math.max(40,+$('#kg').value||78)),cm:+$('#cm').value||180,age:+$('#age').value||27,sex:$('#sex').value,goal:st.goal}}
 function dayLoad(d){const rec=DAYS[d]||{plan:[]},L=DB.ses.filter(s=>s.date==d),out=[];
  L.forEach(s=>out.push({src:'log',type:s.type,woche:s.woche,schwer:!!s.schwer,art:s.kb&&s.kb.art,dauer:+(s.type=='kraft'?s.dauer:s.kb&&s.kb.dauer)||0,assumed:!(+(s.type=='kraft'?s.dauer:s.kb&&s.kb.dauer))}));
@@ -1348,7 +1357,7 @@ function renderHeute(){const d=hDate,r=dayRec(d),L=dayLoad(d),av=avgSteps(d);
    <div class="note" style="margin-top:10px">Schlafqualität</div><div class="qchips">${[1,2,3,4,5].map(q=>`<button type="button" class="chip" data-h="sq" data-v="${q}" aria-pressed="${+r.sq==q}">${QL[q]}</button>`).join('')}</div></div>
   <div class="panel tkx" style="margin-top:14px"><h3>Training an diesem Tag</h3>
    ${L.filter(x=>x.src=='log').map(x=>`<div class="hses"><span><b>${x.type=='kraft'?'Kraft':'Kickboxen · '+esc(x.art||'')}</b>${x.schwer?' <span class="wtag hv">schwer</span>':''} <span class="note">${x.dauer} min${x.assumed?' (angenommen)':''} · aus dem Training-Log</span></span><span></span></div>`).join('')}
-   ${(r.plan||[]).map((p,i)=>`<div class="hplan">${p.type=='kraft'?`<label>Kraft (geplant)<select data-hp="woche" data-i="${i}">${['1','2','3','4','5','6','Deload'].map(w=>`<option value="${w}"${String(p.woche||'')==w?' selected':''}>${w=='Deload'?'Deload':'Woche '+w}${/^\d$/.test(w)&&+w==(heavyWeek()||4)?' (schwer)':''}</option>`).join('')}</select></label>`:`<label>Kickboxen (geplant)<select data-hp="art" data-i="${i}">${KBART.map(a=>`<option${a==p.art?' selected':''}>${a}</option>`).join('')}</select></label>`}<label>Dauer (min)<input data-hp="dauer" data-i="${i}" inputmode="numeric" value="${esc(p.dauer)}"></label><button type="button" class="x" data-h="rm" data-i="${i}" aria-label="Plan entfernen">×</button></div>${DB.ses.some(s=>s.date==d&&s.type==p.type)?'<p class="note" style="margin:0">Ersetzt durch den Eintrag im Training-Log.</p>':''}`).join('')}
+   ${(r.plan||[]).map((p,i)=>`<div class="hplan">${p.type=='kraft'?`<label>Kraft (geplant)<select data-hp="woche" data-i="${i}">${['1','2','3','4','5','6','Deload'].map(w=>`<option value="${w}"${String(p.woche||'')==w?' selected':''}>${w=='Deload'?'Deload':'Woche '+w}${/^\d$/.test(w)&&+w==(heavyWeek()||4)?' (schwer)':''}</option>`).join('')}</select></label>`:`<div><span class="note">Kickboxen (geplant)</span>${artChips(p.art,`data-h="kbart" data-i="${i}"`)}</div>`}<label>Dauer (min)<input data-hp="dauer" data-i="${i}" inputmode="numeric" value="${esc(p.dauer)}"></label><button type="button" class="x" data-h="rm" data-i="${i}" aria-label="Plan entfernen">×</button></div>${DB.ses.some(s=>s.date==d&&s.type==p.type)?'<p class="note" style="margin:0">Ersetzt durch den Eintrag im Training-Log.</p>':''}`).join('')}
    ${!L.length&&!(r.plan||[]).length?'<p class="note">Kein Training eingetragen oder geplant. Das zählt als Ruhetag.</p>':''}
    <p class="note" style="margin:10px 0 0">Krafttraining wird je Woche abgestuft: Woche 1 zählt als moderat, deine schwere Woche (${heavyWeek()?"Woche "+heavyWeek()+", aus deinem Training-Log":"Woche 4, bis du eine schwere Woche markierst"}) als intensiv, die Wochen dazwischen liegen dazwischen. Eine Deload-Einheit zählt als moderat (3,5 MET). Weil du im Deload nur die Hälfte der Sätze machst, setzt die App die Dauer auf die Hälfte deiner letzten normalen Einheit (${dlDauer()} min). Du kannst sie jederzeit ändern.</p>
    <div class="tools" style="margin-bottom:0"><button type="button" class="chip" data-h="add" data-t="kraft">+ Kraft geplant</button><button type="button" class="chip" data-h="add" data-t="kickbox">+ Kickboxen geplant</button></div></div>
@@ -1384,6 +1393,7 @@ $('#heuteBox').addEventListener('click',e=>{const b=e.target.closest('[data-h]')
  if(a=='sq'){r.sq=+r.sq==+b.dataset.v?'':b.dataset.v}
  if(a=='add'){r.plan=r.plan||[];const lb=sorted()[0];let sw=suggestWeek(hDate,lb?lb.block:'1')||'1';if(!/^(\d|Deload)$/i.test(sw))sw='1';r.plan.push(b.dataset.t=='kraft'?{type:'kraft',woche:sw,dauer:isDel(sw)?dlDauer():'75'}:{type:'kickbox',art:'Sparring',dauer:'60'})}
  if(a=='rm'){r.plan.splice(+b.dataset.i,1)}
+ if(a=='kbart'){const p=(r.plan||[])[+b.dataset.i];if(p)p.art=artToggle(p.art,b.dataset.v)}
  saveDays();renderHeute()});
 $('#heuteBox').addEventListener('input',e=>{const t=e.target,r=dayRec(hDate);
  if(t.dataset.hf){r[t.dataset.hf]=t.value.trim().slice(0,8);if(t.dataset.hf=='steps')r.hcS=0;if(t.dataset.hf=='sleep')r.hcL=0}else if(t.dataset.hp){const p=r.plan[+t.dataset.i];if(!p)return;if(t.dataset.hp=='schwer')p.schwer=t.value=='1';else{const was=isDel(p.woche);p[t.dataset.hp]=t.value.slice(0,10);if(t.dataset.hp=='woche'&&was!=isDel(p.woche)){if(!was&&(p.dauer=='75'||p.dauer==normDauer()))p.dauer=dlDauer();else if(was&&p.dauer==dlDauer())p.dauer='75'}}}else return;
