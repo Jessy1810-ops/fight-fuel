@@ -371,6 +371,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--a2);outline-offs
 .vw.dlbox b{color:#ffd166}
 .dlc{margin:6px 0 0}.dlc.ok{color:var(--a2)}.dlc.warn{color:#ffd166}
 .dlrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 14px}
+.refsel{display:block;margin:8px 0 4px;font-size:13px;color:var(--mute)}.refsel select{margin-top:4px;width:100%;font-size:14px}
 .scrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0 2px}
 .sc-l{font-size:12px;color:var(--mute);margin-right:2px}
 .sc{font:600 13px Manrope,sans-serif;padding:3px 9px;border-radius:12px;background:rgba(255,255,255,.07);color:var(--mute);white-space:nowrap}
@@ -969,6 +970,10 @@ function lastFor(exId,skip,mode){for(const s of sorted()){if(s.id===skip||s.type
 const maxW=lines=>Math.max(-1,...lines.map(l=>num(l.ws)??-1));
 function volOf(s){let v=0,n=0;if(s.type=='kraft')(s.items||[]).forEach(it=>it.lines.forEach(l=>{const w=num(l.ws)||0,r=repsOf(l.rs);n+=r.length;v+=w*r.reduce((a,b)=>a+b,0)}));return {v,n}}
 const isDel=w=>/^deload$/i.test(String(w||'').trim());
+/* Wochennummer robust lesen: "1", "Woche 1", "W1", "Wo. 1" -> 1 */
+const wkN=w=>{const s=String(w??'').trim();if(isDel(s))return NaN;const m=s.match(/\d+/);return m?+m[0]:NaN};
+const normWk=w=>{const s=String(w??'').trim();if(isDel(s))return 'Deload';const m=s.match(/^(?:woche|wo\.?|w)?\s*(\d+)$/i);return m?String(+m[1]):s};
+DB.ses.forEach(s=>{if(s&&s.woche!=null)s.woche=normWk(s.woche)});if(DB.draft&&DB.draft.woche!=null)DB.draft.woche=normWk(DB.draft.woche);
 const wkLabel=w=>{w=String(w||'').trim();return !w?'':isDel(w)?'Deload':/^\d+$/.test(w)?'Woche '+w:w};
 /* Deload nach Jessys Schema: Tag 1–2 gleiches Gewicht wie in der schweren Woche, halbe Sätze, weniger Wdh.;
    ab Tag 3 halbes Gewicht, halbe Sätze, wenige Wdh. Tag = Krafteinheit Nr. X in dieser Deload-Woche (gleicher Block, gleiche Kalenderwoche). */
@@ -992,13 +997,13 @@ function refill(d){if(d.type!='kraft')return;d.items.forEach(it=>{if(it.lines.so
 const wkTag=w=>{const l=wkLabel(w);return l?`<span class="wtag${isDel(w)?' dl':''}">${esc(l)}</span>`:''};
 const monOf=iso=>{const x=new Date(iso+'T12:00:00');x.setDate(x.getDate()-(x.getDay()+6)%7);return isoDay(x)};
 function suggestWeek(date,block){const lb=sorted().find(x=>x.block==block);if(!lb||!lb.woche)return lb?'':'1';
- if(monOf(lb.date)==monOf(date))return lb.woche;if(isDel(lb.woche))return '1';if(lb.type=='kraft'&&lb.schwer)return 'Deload';const n=parseInt(lb.woche,10);return isFinite(n)?String(n+1):lb.woche}
+ if(monOf(lb.date)==monOf(date))return lb.woche;if(isDel(lb.woche))return '1';if(lb.type=='kraft'&&lb.schwer)return 'Deload';const n=wkN(lb.woche);return isFinite(n)?String(n+1):lb.woche}
 function autoHeavy(w){const lh=sorted().find(x=>x.schwer&&x.woche);return !!(lh&&w&&!isDel(w)&&String(lh.woche).trim()==String(w).trim())}
 const blankKb=()=>({art:'Technik',runden:'',rmin:'3',dauer:'60',rpe:'7'});
 function newDraft(type){const lb=sorted()[0],dt=today();let bl=lb?lb.block:'1';if(lb&&isDel(lb.woche)&&monOf(lb.date)!=monOf(dt)){const n=parseInt(bl,10);if(isFinite(n))bl=String(n+1)}const wk=suggestWeek(dt,bl);return {id:null,date:dt,block:bl,woche:wk,schwer:autoHeavy(wk),dauer:isDel(wk)?dlDauer():normDauer(),type,items:[],kb:blankKb(),note:''}}
 const S2=v=>String(v??'').slice(0,500);
 function normSes(s){if(!s||typeof s!='object'||!/^\d{4}-\d\d-\d\d$/.test(String(s.date)))return null;const k=s.kb||{};
- return {id:S2(s.id)||uid(),date:String(s.date),block:S2(s.block)||'1',woche:S2(s.woche).slice(0,20),schwer:!!s.schwer,dlp:/^[ab]$/.test(s.dlp)?s.dlp:'',dauer:S2(s.dauer).slice(0,5),type:s.type=='kickbox'?'kickbox':'kraft',t:+s.t||0,note:S2(s.note),
+ return {id:S2(s.id)||uid(),date:String(s.date),block:S2(s.block)||'1',woche:normWk(S2(s.woche)).slice(0,20),schwer:!!s.schwer,dlp:/^[ab]$/.test(s.dlp)?s.dlp:'',dauer:S2(s.dauer).slice(0,5),type:s.type=='kickbox'?'kickbox':'kraft',t:+s.t||0,note:S2(s.note),
  items:Array.isArray(s.items)?s.items.map(it=>({ex:S2(it&&it.ex),name:S2(it&&it.name),lines:Array.isArray(it&&it.lines)?it.lines.map(l=>({ws:S2(l&&l.ws),rs:S2(l&&l.rs),note:S2(l&&l.note)})):[]})):[],
  kb:{art:S2(k.art)||'Technik',runden:S2(k.runden),rmin:S2(k.rmin),dauer:S2(k.dauer),rpe:S2(k.rpe)||'7'}}}
 
@@ -1013,7 +1018,7 @@ function renderWeek(){const now=new Date();now.setHours(12,0,0,0);const dow=(now
  const ws=new Date(now);ws.setDate(now.getDate()-dow);const wsI=isoDay(ws);const W=DB.ses.filter(s=>s.date>=wsI&&s.date<=td);
  const kr=W.filter(s=>s.type=='kraft'),kb=W.filter(s=>s.type=='kickbox');let n=0;kr.forEach(s=>{n+=volOf(s).n});const rd=kb.reduce((a,s)=>a+(+s.kb.runden||0),0);
  $('#tkWeek').innerHTML=`Diese Woche: <b style="color:var(--p)">${kr.length}× Kraft</b> · <b style="color:var(--f)">${kb.length}× Kickboxen</b> · <b>${n}</b> Sätze${rd?` · <b>${rd}</b> Runden`:''}`}
-function makeItem(v,d){if(d.type=='kraft'&&isDel(d.woche)){const p=dlPlan(v,d);return {ex:v,name:exById(v).name,lines:[{ws:p&&p.w!=null?kgTxt(p.w):'',rs:'',note:''}]}}const pb=prevWeekFor(v,d),wn0=parseInt(String(d.woche||'').trim(),10),last=(pb&&!d.schwer&&{lines:pb.it.lines})||(d.schwer&&lastFor(v,d.id,'heavy'))||(isFinite(wn0)&&!d.schwer?null:lastFor(v,d.id,'nodel')||lastFor(v,d.id)),mw=last?maxW(last.lines):-1,up=pb&&pb.prevB&&!d.schwer&&mw>=0?2.5:0;return {ex:v,name:exById(v).name,lines:[{ws:mw>=0?kgTxt(mw+up):'',rs:'',note:''}]}}
+function makeItem(v,d){if(d.type=='kraft'&&isDel(d.woche)){const p=dlPlan(v,d);return {ex:v,name:exById(v).name,lines:[{ws:p&&p.w!=null?kgTxt(p.w):'',rs:'',note:''}]}}const pb0=prevWeekFor(v,d),pb=pb0&&pb0.it?pb0:null,wn0=wkN(d.woche),last=(pb&&!d.schwer&&{lines:pb.it.lines})||(d.schwer&&lastFor(v,d.id,'heavy'))||(isFinite(wn0)&&!d.schwer?null:lastFor(v,d.id,'nodel')||lastFor(v,d.id)),mw=last?maxW(last.lines):-1,up=pb&&pb.prevB&&!d.schwer&&mw>=0?2.5:0;return {ex:v,name:exById(v).name,lines:[{ws:mw>=0?kgTxt(mw+up):'',rs:'',note:''}]}}
 function backupHtml(){if(DB.ses.length<3)return '';const d=DB.lastBackup?Math.floor((Date.now()-DB.lastBackup)/864e5):null;if(d!=null&&d<14)return '';
  return `<div class="bkp"><span>Letzte Sicherung: <b>${d==null?'noch nie':'vor '+d+' Tagen'}</b>. Sichere deine Einträge, damit sie nicht verloren gehen.</span><button type="button" class="btn" data-act="export">Jetzt sichern</button></div>`}
 function tplHtml(){const T=DB.tpl;let h=`<div class="tkith" style="margin-top:26px"><h3 style="margin:0">Vorlagen</h3>${T.length?`<button type="button" class="lnk" data-act="tpl-edit">${pend=='tpl-edit'?'Fertig':'Bearbeiten'}</button>`:''}</div>`;
@@ -1022,19 +1027,31 @@ function tplHtml(){const T=DB.tpl;let h=`<div class="tkith" style="margin-top:26
   :`<button type="button" class="tpl" data-act="tpl-go" data-id="${esc(t.id)}"><b>${esc(t.name)}</b><span class="note">${names.length} Übungen: ${esc(names.slice(0,4).join(', '))}${names.length>4?' …':''}</span></button>`}).join('')}</div>`}
 function tplSaveHtml(src){return pend==('tpl-save:'+src)?`<div class="tools" style="margin:12px 0 0"><input id="tplName" placeholder="Name, z. B. Beine" style="flex:1 1 180px;width:auto" aria-label="Name der Vorlage"><button type="button" class="btn pri" data-act="tpl-yes" data-id="${esc(src)}">Speichern</button><button type="button" class="btn" data-act="cancel">Abbrechen</button></div>`:''}
 let PREV={},DLP={};
-function prevWeekFor(exId,d){const w=parseInt(String(d.woche||'').trim(),10),has=it=>it&&it.ex==exId&&it.lines.some(l=>l.ws||l.rs),wkOf=x=>parseInt(String(x.woche||'').trim(),10);
- /* Block-Progression: Woche X orientiert sich an Woche X des letzten Blocks, nicht an der schweren Woche davor */
- const pvw=isFinite(w)&&w>1?sorted().find(x=>x.id!==d.id&&x.type=='kraft'&&String(x.block)==String(d.block)&&wkOf(x)==w-1&&x.items.some(has)):null;
- /* Vorblock = anderer Block oder eine frühere Kalenderwoche mit derselben Wochennummer (falls der Block nicht hochgezählt wurde) */
- if(isFinite(w)){const s=sorted().find(x=>x.id!==d.id&&x.type=='kraft'&&x.date<=d.date&&wkOf(x)==w&&(String(x.block)!=String(d.block)||monOf(x.date)!=monOf(d.date))&&x.items.some(has));
-  if(s)return {it:s.items.find(has),date:s.date,label:`Woche ${w} im letzten Block (${String(s.block)!=String(d.block)?'Block '+esc(s.block)+', ':''}${dLabel(s.date)})`,prevW:false,prevB:w,alt:pvw?{label:`Vorwoche (Woche ${w-1}, ${dLabel(pvw.date)})`,lines:pvw.items.find(has).lines}:null}}
- if(pvw)return {it:pvw.items.find(has),date:pvw.date,label:`Vorwoche (Woche ${w-1}, ${dLabel(pvw.date)})`,prevW:true}
- const l=(isFinite(w)&&!d.schwer?(()=>{for(const s of sorted()){if(s.id===d.id||s.type!='kraft'||s.schwer||isDel(s.woche))continue;const it=(s.items||[]).find(has);if(it)return {date:s.date,lines:it.lines,woche:s.woche}}return null})():lastFor(exId,d.id,'nodel'));return l?{it:{lines:l.lines},date:l.date,label:`Letzte normale Einheit (${dLabel(l.date)}${l.woche?', '+wkLabel(l.woche):''})`,prevW:false}:null}
+/* Wochennummer einer Einheit; fehlt sie, wird sie aus dem Blockverlauf abgeleitet (Kalenderwochen seit Blockstart bzw. seit dem letzten Deload) */
+function effWeek(s){const n=wkN(s.woche);if(isFinite(n))return n;if(isDel(s.woche))return NaN;
+ const K=DB.ses.filter(x=>x.type=='kraft'&&String(x.block)==String(s.block)&&x.date<=s.date).sort((a,b)=>a.date.localeCompare(b.date));let st=null;
+ K.forEach(x=>{if(isDel(x.woche))st=null;else if(st==null)st=x.date});return st==null?NaN:Math.round((new Date(monOf(s.date)+'T12:00:00')-new Date(monOf(st)+'T12:00:00'))/6048e5)+1}
+const exHas=exId=>{const nm=slug((exById(exId)||{}).name||'');return it=>it&&(it.ex==exId||(nm&&(slug(it.name||'')==nm||slug(exName(it))==nm)))&&it.lines.some(l=>l.ws||l.rs)};
+/* frühere Einheiten mit dieser Übung, zur Auswahl als Vergleich */
+function cmpCands(exId,d){const has=exHas(exId),out=[];for(const s of sorted()){if(s.id===d.id||s.type!='kraft'||isDel(s.woche)||s.date>d.date)continue;const it=s.items.find(has);if(it)out.push({s,it});if(out.length>=20)break}return out}
+function prevWeekFor(exId,d,cur){const w=wkN(d.woche),has=exHas(exId),wl=x=>{const n=effWeek(x);return isFinite(n)?'Woche '+n+(String(x.woche||'').trim()?'':' (abgeleitet)'):wkLabel(x.woche)||'ohne Woche'};
+ /* 1. von dir gewählte Vergleichseinheit */
+ if(cur&&cur.ref){const s=DB.ses.find(x=>x.id==cur.ref),it=s&&s.items.find(has);if(it)return {it,date:s.date,label:`Dein Vergleich: ${dLabel(s.date)}, Block ${esc(s.block)}, ${wl(s)}${s.schwer?', schwer':''}`,prevW:false,prevB:isFinite(w)&&!d.schwer?w:0,picked:true}}
+ const pvw=isFinite(w)&&w>1?sorted().find(x=>x.id!==d.id&&x.type=='kraft'&&String(x.block)==String(d.block)&&monOf(x.date)!=monOf(d.date)&&effWeek(x)==w-1&&x.items.some(has)):null;
+ /* 2. Block-Progression: dieselbe Woche im letzten Block (anderer Block oder frühere Kalenderwoche) */
+ if(isFinite(w)){const s=sorted().find(x=>x.id!==d.id&&x.type=='kraft'&&x.date<=d.date&&!isDel(x.woche)&&effWeek(x)==w&&(String(x.block)!=String(d.block)||monOf(x.date)!=monOf(d.date))&&x.items.some(has));
+  if(s)return {it:s.items.find(has),date:s.date,label:`Woche ${w} im letzten Block (${String(s.block)!=String(d.block)?'Block '+esc(s.block)+', ':''}${dLabel(s.date)}${String(s.woche||'').trim()?'':', Woche abgeleitet'})`,prevW:false,prevB:w,alt:pvw?{label:`Vorwoche (Woche ${w-1}, ${dLabel(pvw.date)})`,lines:pvw.items.find(has).lines}:null}}
+ if(pvw&&!(w==1))return {it:pvw.items.find(has),date:pvw.date,label:`Vorwoche (Woche ${w-1}, ${dLabel(pvw.date)})`,prevW:true}
+ /* 3. nummerierte Woche ohne Treffer: nicht gegen eine andere Woche rot vergleichen */
+ if(isFinite(w)&&!d.schwer)return {missing:w};
+ const l=lastFor(exId,d.id,'nodel');return l?{it:{lines:l.lines},date:l.date,label:`Letzte normale Einheit (${dLabel(l.date)}${l.woche?', '+wkLabel(l.woche):''})`,prevW:false}:null}
+function refSel(i,it,d){const C=cmpCands(it.ex,d);if(!C.length)return '';const wl=s=>{const n=effWeek(s);return isFinite(n)?'Woche '+n:wkLabel(s.woche)||'ohne Woche'};
+ return `<label class="refsel">Vergleich mit<select data-ref="${i}"><option value="">automatisch</option>${C.map(({s,it:x})=>`<option value="${esc(s.id)}"${it.ref==s.id?' selected':''}>${esc(dLabel(s.date).slice(0,14))} · Block ${esc(s.block)} · ${esc(wl(s))}${s.schwer?' (schwer)':''}: ${esc(x.lines.map(lineTxt).join(' · ')).slice(0,60)}</option>`).join('')}</select></label>`}
 const e1=(w,r)=>w*(1+r/30);
 function setCmp(l,p){if(!p)return '';const pr=repsOf(p.rs),cr=repsOf(l.rs),pw=num(p.ws),cw=num(l.ws);
  const wc=cw==null||pw==null?'':cw>pw?'up':cw==pw?'eq':'dn';
  return `<span class="sc-l">Vorgabe</span><span class="sc ${wc}">${pw==null?'–':kgTxt(pw)} kg</span>`+pr.map((r,k)=>{const c=cr[k];let cls='';if(c!=null&&cw!=null&&pw!=null){const a=e1(cw,c),b=e1(pw,r);cls=a>b+0.01?'up':Math.abs(a-b)<=0.01?'eq':'dn'}return `<span class="sc ${cls}" title="Satz ${k+1}">${r}${c!=null?' → '+c:''}</span>`}).join('')}
-function vwHtml(pv,d){const L=pv.it.lines,top=L.reduce((a,l)=>num(l.ws)!=null&&(a==null||num(l.ws)>num(a.ws))?l:a,null)||L[0],pw=num(top.ws),pr=repsOf(top.rs);
+function vwHtml(pv,d){if(pv.missing)return `<div class="vw"><b>Woche ${pv.missing} aus dem letzten Block nicht gefunden</b><span>Für diese Übung gibt es keine frühere Woche ${pv.missing}. Deshalb vergleicht die App hier nicht. Wähle unten eine Einheit als Vergleich, wenn du einen willst.</span></div>`;const L=pv.it.lines,top=L.reduce((a,l)=>num(l.ws)!=null&&(a==null||num(l.ws)>num(a.ws))?l:a,null)||L[0],pw=num(top.ws),pr=repsOf(top.rs);
  const goal=d.schwer?(pv.prevB?`Schwere Woche: bis zum Versagen, Woche ${pv.prevB} vom letzten Block schlagen.`:'Schwere Woche: bis zum Versagen, Vorwoche schlagen.'):pw!=null&&pr.length?(pv.prevB?`Ziel: etwas schwerer als im letzten Block, z. B. ${kgTxt(pw+2.5)} kg oder mehr. Dafür dürfen es etwas weniger Wiederholungen sein. Grün heißt: stärker als im letzten Block (geschätztes 1RM).`:`Ziel: ${kgTxt(pw)} kg auf ${pr.map(r=>r+1).join(', ')} oder ${kgTxt(pw+2.5)} kg auf ${pr.join(', ')}`):'';
  return `<div class="vw"><b>${esc(pv.label)}</b><span>${L.map(l=>esc(lineTxt(l))).join(' · ')}</span>${goal?`<em>${esc(goal)}</em>`:''}${pv.alt?`<small class="note">${esc(pv.alt.label)}: ${pv.alt.lines.map(l=>esc(lineTxt(l))).join(' · ')}</small>`:''}</div>`}
 const MUSC={'hackenschmidt':'Quadrizeps','split-squats':'Quadrizeps','squats':'Quadrizeps','deadlifts':'Beinbeuger & Gesäß','ausfallschritte':'Quadrizeps','adductor':'Adduktoren','abductor':'Beinbeuger & Gesäß','beinbeuger':'Beinbeuger & Gesäß','beinpresse':'Quadrizeps','beinstrecker':'Quadrizeps','front-foot-elevated-step-downs':'Quadrizeps','reverse-lunges':'Quadrizeps','belt-squat':'Quadrizeps','good-mornings':'Beinbeuger & Gesäß','sumo-squats':'Quadrizeps','rdl':'Beinbeuger & Gesäß','hip-thrust':'Beinbeuger & Gesäß','t-bar':'Rücken','t-bar-stehend':'Rücken','bench':'Brust','bench-maschine':'Brust','bicep-curl-kabelzug':'Bizeps','biceps-curl-bank':'Bizeps','seitheben':'Schulter','seitheben-kabelzug':'Schulter','front-seitheben':'Schulter','schulter-druecken':'Schulter','lat-ziehen-breit':'Rücken','lat-ziehen-eng':'Rücken','reverse-flys':'Hintere Schulter','butterfly':'Brust','pull-ups':'Rücken','ueberzuege':'Rücken','schraegbankdruecken':'Brust','skull-crushers':'Trizeps','rudern':'Rücken','face-pulls':'Hintere Schulter'};
@@ -1042,14 +1059,14 @@ const MUSCLES=['Quadrizeps','Beinbeuger & Gesäß','Adduktoren','Waden','Rücken
 const musOf=e=>(e&&(e.muscle||MUSC[e.id]||MUSC[slug(e.name||'')]))||'Sonstiges';
 function sesBest(it){let b=0;it.lines.forEach(l=>{const w=num(l.ws);if(w==null)return;repsOf(l.rs).forEach(r=>{b=Math.max(b,e1(w,r))})});return b}
 function coachTips(){const T=[],K=sorted().filter(s=>s.type=='kraft');if(!K.length)return T;
- const N=heavyWeek()||4,last=K[0],dr=DB.draft&&DB.draft.type=='kraft'?DB.draft:null,wk=String(dr?dr.woche||'':suggestWeek(today(),last.block)||'').trim(),wn=parseInt(wk,10);
+ const N=heavyWeek()||4,last=K[0],dr=DB.draft&&DB.draft.type=='kraft'?DB.draft:null,wk=String(dr?dr.woche||'':suggestWeek(today(),last.block)||'').trim(),wn=wkN(wk);
  if(isDel(wk)){const ph=dr?dlPhase(dr):null;T.push({k:'phase',t:ph?`Deload-Woche, ${ph=='a'?'Tag 1–2':'ab Tag 3'}`:'Deload-Woche',x:ph=='a'?'Gleiches Gewicht wie in der schweren Woche, aber nur die Hälfte der Sätze und weniger Wiederholungen. Nicht bis ans Limit.':ph=='b'?'Halbes Gewicht und halbe Sätze, nur wenige Wiederholungen. Ziel: erholen, damit der nächste Block stärker startet.':'Tag 1–2: Gewicht wie in der schweren Woche, halbe Sätze, weniger Wiederholungen. Ab Tag 3: halbes Gewicht, halbe Sätze, wenige Wiederholungen.',w:'Dein Deload-Schema. Entlastungswoche nach dem Höhepunkt des Blocks (Trainingspraxis im Blocktraining).'})}
  else if(isFinite(wn)){if(wn>=N)T.push({k:'phase',t:`Woche ${wn}: deine schwere Woche`,x:`Jetzt bis zum Versagen gehen und die Werte aus Woche ${wn-1} schlagen. Danach ist eine Deload-Woche sinnvoll.`,w:`Deine schwere Woche laut Training-Log ist Woche ${N}.`});
   else{const a=Math.max(1,N-wn),b=a+1;T.push({k:'phase',t:`Woche ${wn} von ${N}`,x:`Mach etwas mehr als in Woche ${wn} vom letzten Block (Gewicht oder Wiederholungen), lass aber noch etwa ${a}–${b} Wiederholungen im Tank. Bis Woche ${N} wird es Woche für Woche härter.`,w:'Ansteigende Anstrengung im Block mit Höhepunkt in der schweren Woche (Trainingspraxis).'})}}
  // Fortschritt je Übung
  const since28=isoDay(new Date(Date.now()-27*864e5)),ids=[];K.filter(s=>s.date>=since28).forEach(s=>s.items.forEach(it=>{if(!ids.includes(it.ex))ids.push(it.ex)}));
  ids.forEach(id=>{const nm=exName({ex:id}),S=K.filter(s=>!isDel(s.woche)).map(s=>({s,it:s.items.find(i=>i.ex==id)})).filter(x=>x.it&&sesBest(x.it)>0).reverse();
-  const wkn=x=>parseInt(String(x.s.woche||'').trim(),10),lastX=S[S.length-1];
+  const wkn=x=>wkN(x.s.woche),lastX=S[S.length-1];
   if(lastX&&isFinite(wkn(lastX))){const w=wkn(lastX),bl=lastX.s.block,cur=sesBest(lastX.it);
    const pw=S.filter(x=>x.s.block==bl&&wkn(x)==w-1).pop(),ppw=S.filter(x=>x.s.block==bl&&wkn(x)==w-2).pop();
    const sameLast=S.filter(x=>x.s.block!=bl&&wkn(x)==w).pop();
@@ -1074,11 +1091,11 @@ function vLog(){const d=DB.draft;
  ${d.type=='kraft'?(isDel(d.woche)?dlRow(d):'')+`<div class="hvrow"${isDel(d.woche)?' hidden':''}><button type="button" class="chip hv" data-act="heavy" aria-pressed="${!!d.schwer}">Schwere Woche · bis Versagen</button><span class="note">${d.schwer?(d.schwerManual?'Diese Einheit zählt in der Auswertung als Leistungsspitze.':'Automatisch gesetzt, weil deine letzte schwere Woche auch Woche '+esc(d.woche)+' war. Antippen zum Abwählen.'):'Antippen, wenn du in dieser Einheit bis zum Versagen trainierst.'}</span></div><label style="max-width:220px;margin:-4px 0 14px">Dauer des Trainings (min)<input data-d="dauer" inputmode="numeric" value="${esc(d.dauer||'')}" placeholder="75"></label>${isDel(d.woche)?'<p class="note" style="margin:-8px 0 14px">Deload: Dauer auf die Hälfte deiner letzten normalen Einheit gesetzt, weil nur die Hälfte der Sätze anfällt. Trag die echte Dauer ein, dann stimmt auch die Kalorienberechnung.</p>':''}`:''}`;
  if(d.type=='kraft'){
   if(!d.items.length)h+='<p class="note">Noch keine Übung. Wähle unten die erste aus.</p>';
-  PREV={};DLP={};const del=isDel(d.woche);h+=d.items.map((it,i)=>{const dl=del?dlPlan(it.ex,d):undefined,pv=del?null:prevWeekFor(it.ex,d);PREV[i]=pv;DLP[i]=dl;const last=lastFor(it.ex,d.id),reg=last&&isDel(last.woche)?lastFor(it.ex,d.id,'nodel'):null,hv=d.schwer?lastFor(it.ex,d.id,'heavy'):null,lr0=(pv&&{lines:pv.it.lines})||reg||last,lr=lr0?lr0.lines[lr0.lines.length-1]:null;
+  PREV={};DLP={};const del=isDel(d.woche);h+=d.items.map((it,i)=>{const dl=del?dlPlan(it.ex,d):undefined,pv=del?null:prevWeekFor(it.ex,d,it);PREV[i]=pv;DLP[i]=dl;const last=lastFor(it.ex,d.id),reg=last&&isDel(last.woche)?lastFor(it.ex,d.id,'nodel'):null,hv=d.schwer?lastFor(it.ex,d.id,'heavy'):null,lr0=(pv&&pv.it&&{lines:pv.it.lines})||reg||last,lr=lr0?lr0.lines[lr0.lines.length-1]:null;
    return `<div class="card tkit"><div class="tkith"><h3>${esc(exName(it))}</h3><button type="button" class="lnk" data-act="rm-it" data-i="${i}">Entfernen</button></div>
    <p class="note" style="margin:4px 0 0">${last?`Letztes Mal (${dLabel(last.date)}${isDel(last.woche)?', Deload':''}): ${last.lines.map(l=>esc(lineTxt(l))).join(' · ')}`:'Noch keine frühere Einheit.'}${hv?`<br><span class="hvnote">Letzte schwere Woche (Block ${esc(hv.block)}, ${dLabel(hv.date)}): ${hv.lines.map(l=>esc(lineTxt(l))).join(' · ')}</span>`:''}${reg&&!(hv&&hv.date==reg.date)?`<br>Letzte normale Woche (${dLabel(reg.date)}${reg.woche?', '+esc(wkLabel(reg.woche)):''}): ${reg.lines.map(l=>esc(lineTxt(l))).join(' · ')}`:''}</p>
-   ${del?dlHtml(dl):pv?vwHtml(pv,d):''}
-   ${it.lines.map((l,j)=>`<div class="tkln"><label>kg<input inputmode="decimal" data-i="${i}" data-j="${j}" data-f="ws" value="${esc(l.ws)}" placeholder="40"></label><label>Wdh. pro Satz<input inputmode="decimal" data-i="${i}" data-j="${j}" data-f="rs" value="${esc(l.rs)}" placeholder="${lr&&lr.rs?esc(repsOf(lr.rs).join(', ')):'9, 8, 7'}"></label><label class="tknote">Notiz<input data-i="${i}" data-j="${j}" data-f="note" value="${esc(l.note)}" placeholder="z. B. Drop-Satz"></label><button type="button" class="x" data-act="rm-ln" data-i="${i}" data-j="${j}" aria-label="Zeile löschen">×</button></div>${pv?`<div class="scrow" id="sc-${i}-${j}">${setCmp(l,pv.it.lines[j]||pv.it.lines[pv.it.lines.length-1])}</div>`:''}`).join('')}
+   ${del?dlHtml(dl):pv?vwHtml(pv,d):''}${del?'':refSel(i,it,d)}
+   ${it.lines.map((l,j)=>`<div class="tkln"><label>kg<input inputmode="decimal" data-i="${i}" data-j="${j}" data-f="ws" value="${esc(l.ws)}" placeholder="40"></label><label>Wdh. pro Satz<input inputmode="decimal" data-i="${i}" data-j="${j}" data-f="rs" value="${esc(l.rs)}" placeholder="${lr&&lr.rs?esc(repsOf(lr.rs).join(', ')):'9, 8, 7'}"></label><label class="tknote">Notiz<input data-i="${i}" data-j="${j}" data-f="note" value="${esc(l.note)}" placeholder="z. B. Drop-Satz"></label><button type="button" class="x" data-act="rm-ln" data-i="${i}" data-j="${j}" aria-label="Zeile löschen">×</button></div>${pv&&pv.it?`<div class="scrow" id="sc-${i}-${j}">${setCmp(l,pv.it.lines[j]||pv.it.lines[pv.it.lines.length-1])}</div>`:''}`).join('')}
    ${del?`<div class="note" id="dlc-${i}">${dlCheck(it,dl)}</div>`:''}<div class="tools" style="margin:10px 0 0"><button type="button" class="chip" data-act="add-ln" data-i="${i}">+ Zeile</button><button type="button" class="chip" data-act="bump" data-i="${i}">+2,5 kg</button></div></div>`}).join('');
   h+=`<div class="tkadd"><select id="tkPick" aria-label="Übung wählen"><option value="">Übung wählen …</option>${groups().map(g=>{const L=DB.ex.filter(e=>e.group==g);return L.length?`<optgroup label="${esc(g)}">${L.map(e=>`<option value="${esc(e.id)}">${esc(e.name)}</option>`).join('')}</optgroup>`:''}).join('')}</select><button type="button" class="btn" data-act="add-it">Übung hinzufügen</button></div><p class="note" style="margin-top:6px">Wiederholungen mit Komma trennen: „9, 8, 7“ = drei Sätze. Fehlt eine Übung? Unter „Übungen“ eigene anlegen.</p>${d.items.length?(pend=='tpl-save:draft'?tplSaveHtml('draft'):`<button type="button" class="chip" data-act="tpl-save" data-id="draft" style="margin-top:4px">Als Vorlage speichern</button>`):''}`;
  }else{const k=d.kb;
@@ -1185,8 +1202,9 @@ function impHtml(){const p=impPrev;return `<div style="margin-top:16px"><label s
  <p class="note">Datum und Woche sind Vorschläge (eine Einheit pro Woche bis heute, Woche 1, 2, 3 …). Passe sie an, z. B. „Deload“ für die Entlastungswoche.</p>
  <div class="tools"><button class="btn pri" type="button" data-act="imp-go">${p.n} Einheiten übernehmen</button><button class="btn" type="button" data-act="imp-x">Abbrechen</button></div></div>`}
 function vData(){return `<div class="two"><div class="panel"><h3>Sichern und wiederherstellen</h3><p style="font-size:15px">Deine Einträge liegen nur auf diesem Gerät. Exportiere sie regelmäßig als Datei, z. B. in deine Cloud oder per Mail an dich selbst.</p>
- <div class="tools"><button class="btn pri" type="button" data-act="export">Daten exportieren</button><label class="btn" style="cursor:pointer;position:relative;flex-direction:row;color:var(--ink);font-size:15px">Datei importieren<input type="file" id="tkFile" accept=".json,application/json" style="position:absolute;inset:0;opacity:0;width:100%;cursor:pointer"></label></div>
- ${tmsg&&/Export|Import|Teilen|Datei|gelöscht|übernommen|Übungen mit Zeilen/.test(tmsg)?`<p class="${/nicht|Keine/.test(tmsg)?'tkerr':'tkok'}">${esc(tmsg)}</p>`:''}<p class="note">${DB.ses.length} Einheiten und ${DB.ex.length} Übungen gespeichert. Ein Import ergänzt deine Daten, es wird nichts gelöscht.</p>
+ <div class="tools"><button class="btn pri" type="button" data-act="export">Daten exportieren</button><button class="btn" type="button" data-act="exp-copy">Als Text kopieren</button><label class="btn" style="cursor:pointer;position:relative;flex-direction:row;color:var(--ink);font-size:15px">Datei importieren<input type="file" id="tkFile" accept=".json,application/json" style="position:absolute;inset:0;opacity:0;width:100%;cursor:pointer"></label></div>
+ ${tmsg&&/Export|Import|Teilen|Datei|gelöscht|übernommen|Übungen mit Zeilen|Kopiert|Kopieren|Gesichert|Download|Text/.test(tmsg)?`<p class="${/nicht|Keine|blockiert/.test(tmsg)?'tkerr':'tkok'}">${esc(tmsg)}</p>`:''}${expShow?`<textarea id="expTxt" rows="5" readonly style="width:100%;font-size:12px">${esc(expShow)}</textarea>`:''}
+ <details style="margin:10px 0"><summary class="note" style="cursor:pointer">Aus Text importieren</summary><textarea id="impJsonTxt" rows="4" placeholder="Kopierten Sicherungstext hier einfügen" style="width:100%;margin-top:8px"></textarea><div class="tools"><button class="btn" type="button" data-act="imp-json">Text importieren</button></div></details><p class="note">${DB.ses.length} Einheiten und ${DB.ex.length} Übungen gespeichert. Ein Import ergänzt deine Daten, es wird nichts gelöscht.</p>
  <h3 style="margin-top:24px">Alles löschen</h3>${pend=='wipe'?`<div class="tools"><span>Alle Einheiten und eigenen Übungen löschen?</span><button class="btn danger" type="button" data-act="wipe-yes">Ja, alles löschen</button><button class="btn" type="button" data-act="cancel">Abbrechen</button></div>`:`<button class="btn" type="button" data-act="wipe">Alle Daten löschen</button>`}</div>
  <div class="panel"><h3>Alte Notiz übernehmen</h3><p style="font-size:15px">Kopiere eine Notiz im gewohnten Format hier hinein. Die erste Zeile unter jeder Übung gehört zu Einheit 1, die zweite zu Einheit 2 usw. Text nach „+“ wird zur Notiz.</p>
  <textarea id="impTxt" rows="8" placeholder="Trainingsblock 34&#10;Hackenschmidt&#10;- 40 auf 9, 8, 7&#10;- 42,5 auf 9, 8, 7">${esc(impRaw)}</textarea><div class="tools"><button class="btn" type="button" data-act="imp-parse">Vorschau</button></div>${impPrev?impHtml():''}</div></div>`}
@@ -1203,17 +1221,32 @@ function saveDraft(){const d=DB.draft;if(!/^\d{4}-\d\d-\d\d$/.test(d.date)){tmsg
  let items=[];if(d.type=='kraft'){items=d.items.map(it=>({ex:it.ex,name:exName(it),lines:it.lines.filter(l=>String(l.ws).trim()||String(l.rs).trim()||String(l.note).trim())})).filter(it=>it.lines.length);
   if(!items.length){tmsg='Trag mindestens eine Übung mit Gewicht oder Wiederholungen ein.';return}}
  prList=d.type=='kraft'?findPRs(items,d.id):[];
- const s={...d,items,block:String(d.block||'').trim()||'1',woche:String(d.woche||'').trim().slice(0,20),schwer:d.type=='kraft'&&!!d.schwer,t:Date.now()};delete s.schwerManual;if(!s.id){s.id=uid();DB.ses.push(s)}else{const k=DB.ses.findIndex(x=>x.id==s.id);if(k>=0)DB.ses[k]=s;else DB.ses.push(s)}
+ const s={...d,items,block:String(d.block||'').trim()||'1',woche:normWk(d.woche).slice(0,20),schwer:d.type=='kraft'&&!!d.schwer,t:Date.now()};delete s.schwerManual;if(!s.id){s.id=uid();DB.ses.push(s)}else{const k=DB.ses.findIndex(x=>x.id==s.id);if(k>=0)DB.ses[k]=s;else DB.ses.push(s)}
  DB.draft=null;tmsg=`Gespeichert: ${s.type=='kraft'?'Kraft':'Kickboxen'} am ${dLabel(s.date)}.`}
-function doExport(){if(window.FFNative&&window.FFNative.shareText){const data0=JSON.stringify({app:'fight-fuel',v:1,exportiert:new Date().toISOString(),ex:DB.ex,ses:DB.ses,tpl:DB.tpl});DB.lastBackup=Date.now();window.FFNative.shareText(`fight-fuel-training-${today()}.json`,data0);tmsg='Teilen-Menü geöffnet: Speichere die Sicherung z. B. in Google Drive oder schick sie dir per Mail.';return}
- const data=JSON.stringify({app:'fight-fuel',v:1,exportiert:new Date().toISOString(),ex:DB.ex,ses:DB.ses,tpl:DB.tpl});DB.lastBackup=Date.now();const name=`fight-fuel-training-${today()}.json`;
- try{const f=new File([data],name,{type:'application/json'});if(navigator.canShare&&navigator.canShare({files:[f]})){navigator.share({files:[f],title:'Fight Fuel Training'}).catch(()=>{});tmsg='Teilen-Menü geöffnet: Speichere die Datei z. B. in „Dateien“ oder schick sie dir per Mail.';return}}catch(e){}
- try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);tmsg='Export gestartet: '+name}catch(e){tmsg='Export war hier nicht möglich.'}}
-function doImport(file){file.text().then(t=>{try{const d=JSON.parse(t);if(!d||!Array.isArray(d.ses)||!Array.isArray(d.ex))throw 0;let a=0,b=0;
+/* Export: Erfolg erst melden, wenn er feststeht; Teilen-Fehler -> Download; zusätzlich als Text kopieren */
+let expShow='';
+function expData(){return JSON.stringify({app:'fight-fuel',v:1,exportiert:new Date().toISOString(),ex:DB.ex,ses:DB.ses,tpl:DB.tpl,days:typeof DAYS!=='undefined'?DAYS:{}})}
+function expMsg(m,ok){if(ok)DB.lastBackup=Date.now();tmsg=m;saveDB();renderTk()}
+function dlFile(data,name){try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},4000);return true}catch(e){return false}}
+function doExport(){const data=expData(),name=`fight-fuel-training-${today()}.json`;expShow='';
+ if(window.FFNative&&window.FFNative.shareText){DB.lastBackup=Date.now();window.FFNative.shareText(name,data);tmsg='Teilen-Menü geöffnet: Speichere die Sicherung z. B. in Google Drive oder schick sie dir per Mail.';return}
+ let f=null;try{f=new File([data],name,{type:'application/json'})}catch(e){}
+ let can=false;try{can=!!(f&&navigator.share&&navigator.canShare&&navigator.canShare({files:[f]}))}catch(e){}
+ if(can){tmsg='Teilen-Menü wird geöffnet …';navigator.share({files:[f],title:'Fight Fuel Training'}).then(()=>expMsg('Gesichert: Die Datei wurde geteilt bzw. gespeichert.',true)).catch(e=>{
+  if(e&&e.name=='AbortError')expMsg('Teilen abgebrochen, es wurde nichts gesichert. Versuch es nochmal oder tippe auf „Als Text kopieren“.',false);
+  else if(dlFile(data,name))expMsg(`Teilen hat nicht geklappt, deshalb wurde die Datei ${name} heruntergeladen. Schau im Download-Ordner nach. Fehlt sie dort, tippe auf „Als Text kopieren“.`,true);
+  else expMsg('Export hat nicht geklappt. Tippe auf „Als Text kopieren“.',false)});return}
+ if(dlFile(data,name)){DB.lastBackup=Date.now();tmsg=`Download gestartet: ${name}. Schau im Download-Ordner nach. Fehlt die Datei dort, tippe auf „Als Text kopieren“.`}else tmsg='Export war hier nicht möglich. Tippe auf „Als Text kopieren“.'}
+function copyExport(){const data=expData();expShow='';const manual=()=>{expShow=data;expMsg('Kopieren wurde vom Browser blockiert. Der Text steht unten im Feld und ist markiert: lange drücken und „Kopieren“ wählen.',false);setTimeout(()=>{const t=$('#expTxt');if(t){t.focus();t.select()}},60)};
+ try{navigator.clipboard.writeText(data).then(()=>expMsg(`Kopiert: ${DB.ses.length} Einheiten als Text in der Zwischenablage. Füge den Text z. B. in eine Mail an dich oder in eine Notiz ein. Zurückholen kannst du ihn unter „Aus Text importieren“.`,true),manual)}catch(e){manual()}}
+function importText(t){try{const d=JSON.parse(t);if(!d||!Array.isArray(d.ses)||!Array.isArray(d.ex))throw 0;let a=0,b=0,c=0;
  d.ex.forEach(e=>{if(e&&e.id&&e.name&&!exById(String(e.id))){DB.ex.push({id:S2(e.id),name:S2(e.name),group:S2(e.group)||'Sonstiges'});a++}});
  d.ses.forEach(x=>{const s=normSes(x);if(!s)return;const i=DB.ses.findIndex(y=>y.id==s.id);if(i>=0)DB.ses[i]=s;else DB.ses.push(s);b++});
  if(Array.isArray(d.tpl))d.tpl.forEach(t=>{if(t&&t.id&&t.name&&Array.isArray(t.ex)&&!DB.tpl.some(x=>x.id==t.id))DB.tpl.push({id:S2(t.id),name:S2(t.name).slice(0,40),ex:t.ex.map(S2).slice(0,40)})});
- tmsg=`Import fertig: ${b} Einheiten, ${a} neue Übungen.`}catch(e){tmsg='Diese Datei konnte nicht gelesen werden.'}saveDB();renderTk()})}
+ if(d.days&&typeof d.days=='object')Object.keys(d.days).forEach(k=>{const r=d.days[k];if(/^\d{4}-\d\d-\d\d$/.test(k)&&!DAYS[k]&&r&&typeof r=='object'){DAYS[k]={steps:S2(r.steps).slice(0,8),sleep:S2(r.sleep).slice(0,8),sq:S2(r.sq).slice(0,2),plan:Array.isArray(r.plan)?r.plan.filter(p=>p&&typeof p=='object').map(p=>({type:p.type=='kickbox'?'kickbox':'kraft',woche:S2(p.woche).slice(0,10),art:S2(p.art).slice(0,80),dauer:S2(p.dauer).slice(0,5),schwer:!!p.schwer})):[]};c++}});
+ if(c)saveDays();
+ tmsg=`Import fertig: ${b} Einheiten, ${a} neue Übungen${c?`, ${c} Tage`:''}.`}catch(e){tmsg='Diese Datei bzw. dieser Text konnte nicht gelesen werden.'}}
+function doImport(file){file.text().then(t=>{importText(t);saveDB();renderTk()})}
 
 $('main').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if(!b)return;const a=b.dataset.act,i=+b.dataset.i,j=+b.dataset.j,id=b.dataset.id,d=DB.draft;
  if(a=='copy'){const t=$('#noteBox');const m=$('#copyMsg');try{navigator.clipboard.writeText(t.value).then(()=>{m.textContent='Kopiert.'},()=>{t.focus();t.select();m.textContent='Text ist markiert, bitte manuell kopieren.'})}catch(err){t.focus();t.select();m.textContent='Text ist markiert, bitte manuell kopieren.'}return}
@@ -1258,6 +1291,8 @@ $('main').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if
  case 'exdel':pend='exdel:'+id;break;
  case 'exdel-yes':{const ex=exById(id);if(ex){DB.ses.forEach(s=>s.items.forEach(it=>{if(it.ex==id)it.name=ex.name}));if(d)d.items.forEach(it=>{if(it.ex==id)it.name=ex.name})}DB.ex=DB.ex.filter(x=>x.id!=id);pend='';break}
  case 'export':doExport();break;
+ case 'exp-copy':copyExport();break;
+ case 'imp-json':{const v=(($('#impJsonTxt')||{}).value||'').trim();if(!v){tmsg='Keine Daten: Bitte zuerst den Text einfügen.';break}importText(v);break}
  case 'wipe':pend='wipe';break;
  case 'wipe-yes':DB=freshDB();pend='';impPrev=null;tmsg='Alle Daten gelöscht.';break;
  case 'imp-parse':{const r=parseNote(impRaw);if(!r.ex.length){impPrev=null;tmsg='Keine Übungen mit Zeilen gefunden. Format: Übungsname, darunter Zeilen wie „- 40 auf 9, 8, 7“.';break}
@@ -1265,7 +1300,7 @@ $('main').addEventListener('click',e=>{const b=e.target.closest('[data-act]');if
  case 'imp-x':impPrev=null;break;
  case 'imp-go':{const p=impPrev;let c=0;const ids=p.ex.map(x=>{if(!x.use)return null;if(x.id&&exById(x.id))return x.id;let nid=slug(x.name)||'uebung';if(exById(nid))nid+='-'+uid();DB.ex.push({id:nid,name:x.name.slice(0,80),group:'Sonstiges'});return nid});
   for(let k=0;k<p.n;k++){const items=[];p.ex.forEach((x,q)=>{if(ids[q]&&x.lines[k])items.push({ex:ids[q],name:exById(ids[q]).name,lines:[{...x.lines[k]}]})});if(!items.length)continue;
-   DB.ses.push({id:uid(),date:/^\d{4}-\d\d-\d\d$/.test(p.dates[k])?p.dates[k]:today(),block:String(p.block||'1'),woche:String(p.weeks[k]||'').trim().slice(0,20),schwer:!!p.heavy[k],type:'kraft',items,kb:blankKb(),note:'Aus Notiz übernommen',t:Date.now()+k});c++}
+   DB.ses.push({id:uid(),date:/^\d{4}-\d\d-\d\d$/.test(p.dates[k])?p.dates[k]:today(),block:String(p.block||'1'),woche:normWk(p.weeks[k]).slice(0,20),schwer:!!p.heavy[k],type:'kraft',items,kb:blankKb(),note:'Aus Notiz übernommen',t:Date.now()+k});c++}
   impPrev=null;impRaw='';tmsg=`${c} Einheiten übernommen. Du findest sie unter „Verlauf“.`;break}
  }
  saveDB();renderTk()});
@@ -1275,10 +1310,11 @@ $('main').addEventListener('input',e=>{const t=e.target,d=DB.draft;
  if(t.id=='impBlock'&&impPrev){impPrev.block=t.value;return}
  if(t.dataset.impw!=null&&impPrev){impPrev.weeks[+t.dataset.impw]=t.value;return}
  if(!d)return;
- if(t.dataset.f){const l=d.items[+t.dataset.i]&&d.items[+t.dataset.i].lines[+t.dataset.j];if(l){l[t.dataset.f]=t.value;saveDB();const sc=document.getElementById('sc-'+t.dataset.i+'-'+t.dataset.j),pv=PREV[+t.dataset.i];if(sc&&pv){const PL=pv.it.lines;sc.innerHTML=setCmp(l,PL[+t.dataset.j]||PL[PL.length-1])}const dc=document.getElementById('dlc-'+t.dataset.i);if(dc)dc.innerHTML=dlCheck(d.items[+t.dataset.i],DLP[+t.dataset.i])}return}
+ if(t.dataset.f){const l=d.items[+t.dataset.i]&&d.items[+t.dataset.i].lines[+t.dataset.j];if(l){l[t.dataset.f]=t.value;saveDB();const sc=document.getElementById('sc-'+t.dataset.i+'-'+t.dataset.j),pv=PREV[+t.dataset.i];if(sc&&pv&&pv.it){const PL=pv.it.lines;sc.innerHTML=setCmp(l,PL[+t.dataset.j]||PL[PL.length-1])}const dc=document.getElementById('dlc-'+t.dataset.i);if(dc)dc.innerHTML=dlCheck(d.items[+t.dataset.i],DLP[+t.dataset.i])}return}
  if(t.dataset.d&&t.dataset.d!='type'){d[t.dataset.d]=t.value;if(t.dataset.d=='woche')document.querySelectorAll('[data-act=wk]').forEach(c=>c.setAttribute('aria-pressed',c.dataset.v.toLowerCase()==t.value.trim().toLowerCase()));saveDB();return}
  if(t.dataset.k){d.kb[t.dataset.k]=t.value;if(t.dataset.k=='rpe')$('#rpeOut').textContent=t.value;saveDB()}});
 $('main').addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.ref!=null&&DB.draft){const it=DB.draft.items[+t.dataset.ref];if(it){it.ref=t.value;saveDB();renderTk()}return}
  if(t.dataset.mus){const ex=exById(t.dataset.mus);if(ex){ex.muscle=t.value;saveDB()}return}
  if(t.dataset.d=='type'&&DB.draft){DB.draft.type=t.value;tmsg='';saveDB();renderTk();return}
  if(t.id=='progSel'){progEx=t.value;renderTk();return}
@@ -1293,8 +1329,8 @@ const saveDays=()=>{try{localStorage.setItem(DK,JSON.stringify(DAYS))}catch(e){}
 let hDate=today();
 const dayRec=d=>DAYS[d]||(DAYS[d]={steps:'',sleep:'',sq:'',plan:[]});
 const KBMET={Technik:[5.3,'Kampfsport, langsames Tempo'],Sandsack:[5.5,'Boxen am Sandsack']};
-function heavyWeek(){const h=sorted().find(x=>x.type=='kraft'&&x.schwer&&/^\d+$/.test(String(x.woche||'').trim()));return h?+String(h.woche).trim():null}
-function kraftMet(woche,schwer){const N=heavyWeek()||4,w=String(woche||'').trim(),n=parseInt(w,10);
+function heavyWeek(){const h=sorted().find(x=>x.type=='kraft'&&x.schwer&&isFinite(wkN(x.woche)));return h?wkN(h.woche):null}
+function kraftMet(woche,schwer){const N=heavyWeek()||4,w=String(woche||'').trim(),n=wkN(w);
  if(schwer)return [6,'Krafttraining, intensiv (schwere Woche)'];
  if(isDel(w))return [3.5,'Deload: Krafttraining, moderat; halbe Sätze, daher kürzere Dauer'];
  if(!isFinite(n))return [3.5,'Krafttraining, moderat'];
